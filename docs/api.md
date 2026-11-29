@@ -212,7 +212,7 @@ refund within `referral_clawback_days` takes back unused rewards. `/r/{code}` on
 
 | Method | Path | Body → Returns |
 | --- | --- | --- |
-| POST | `/api/auth/register` | `{ firstName, lastName, email, password, dateOfBirth, marketingOptIn, referralCode?, deviceId?, next? }` → `Me` (signed in, email unverified); under 18 is `422`. `next` is a path on the site (e.g. the checkout for the tickets they picked): the confirmation link then redirects to `/verify-email?status=verified&next=…`, even in another browser; anything else is ignored. `referralCode` links the friend to a referrer (now or never; an unknown code is ignored). `deviceId` is a random id the browser keeps; only its hash is stored, for the referral fraud checks |
+| POST | `/api/auth/register` | `{ firstName, lastName, email, phone, password, dateOfBirth, marketingOptIn, smsOptIn?, referralCode?, deviceId?, next? }` → `Me` (signed in, email unverified); under 18 is `422`. `phone` is required and must be a UK mobile (any common spelling: `07700 900123`, `+44 7700 900123`…); it is stored, and returned as `Me.phone`, as `+447700900123`. Anything else is `422` on `phone`. `marketingOptIn` is email marketing and `smsOptIn` SMS marketing, each its own unticked box. `next` is a path on the site (e.g. the checkout for the tickets they picked): the confirmation link then redirects to `/verify-email?status=verified&next=…`, even in another browser; anything else is ignored. `referralCode` links the friend to a referrer (now or never; an unknown code is ignored). `deviceId` is a random id the browser keeps; only its hash is stored, for the referral fraud checks |
 | POST | `/api/auth/login` | `{ email, password, remember }` → `Me`; throttled |
 | POST | `/api/auth/logout` | → `204` |
 | POST | `/api/auth/forgot-password` | `{ email }` → `204` always |
@@ -226,7 +226,7 @@ refund within `referral_clawback_days` takes back unused rewards. `/r/{code}` on
 | GET/POST | `/api/me/limits` | `Limits` / `{ weeklyDepositPence }` → `Limits` (lowering is instant, raising waits 24h) |
 | POST | `/api/me/break` | `{ days }` → `Limits` (instant, no checks in front of it) |
 | POST | `/api/me/self-exclude` | `{ months }` → `Limits` (instant) |
-| PATCH | `/api/me/profile` | `{ phone }` → `Me` (name, date of birth fill-once) |
+| PATCH | `/api/me/profile` | `{ phone }` → `Me` (name, date of birth fill-once). `phone` is required, a UK mobile, stored as `+447…` (it can be changed, not removed) |
 | PATCH | `/api/me/address` | `{ line1, line2, city, postcode }` → `Me` (fill-once) |
 | PATCH | `/api/me/date-of-birth` | `{ dateOfBirth: "YYYY-MM-DD" }` → `Me`; only when none is on file (fill-once, `422` `fill_once` after), 18 or over (`422` on `dateOfBirth`) |
 | POST | `/api/consent-choice` | `{ choice: "accepted" \| "rejected" }` → `204`; the cookie banner's choice, added to a daily total (no id, IP or cookie kept or set; no session, no CSRF); `422` for anything else; 30 a minute |

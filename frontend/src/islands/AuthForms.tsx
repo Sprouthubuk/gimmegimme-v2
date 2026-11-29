@@ -48,7 +48,7 @@ function deviceId(): string | null {
 }
 
 export function JoinForm({ next, referralCode = null }: { next: string | null; referralCode?: string | null }) {
-  const [f, setF] = useState({ firstName: "", lastName: "", email: "", password: "", day: "", month: "", year: "", marketing: false });
+  const [f, setF] = useState({ firstName: "", lastName: "", email: "", phone: "", password: "", day: "", month: "", year: "", marketing: false, sms: false });
   const [errors, setErrors] = useState<Errors>({});
   const [general, setGeneral] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -59,7 +59,7 @@ export function JoinForm({ next, referralCode = null }: { next: string | null; r
     setBusy(true); setErrors({}); setGeneral(null);
     const dob = `${f.year.padStart(4, "0")}-${f.month.padStart(2, "0")}-${f.day.padStart(2, "0")}`;
     try {
-      const me = await api<Me>("/api/auth/register", { json: { firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim(), password: f.password, dateOfBirth: dob, marketingOptIn: f.marketing, deviceId: deviceId(), next: safeNext(next, "/competitions"), ...(referralCode ? { referralCode } : {}) } });
+      const me = await api<Me>("/api/auth/register", { json: { firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim(), phone: f.phone.trim(), password: f.password, dateOfBirth: dob, marketingOptIn: f.marketing, smsOptIn: f.sms, deviceId: deviceId(), next: safeNext(next, "/competitions"), ...(referralCode ? { referralCode } : {}) } });
       // The same id the server sends (reg-{id}), so Meta counts the sign-up once.
       track("CompleteRegistration", {}, `reg-${me.id}`);
       window.location.assign(`/verify-email?next=${encodeURIComponent(safeNext(next, "/competitions"))}`);
@@ -77,6 +77,7 @@ export function JoinForm({ next, referralCode = null }: { next: string | null; r
         <Field id="ln" label="Last name" error={errors.lastName}><input className="inp" id="ln" autoComplete="family-name" value={f.lastName} onChange={(e) => set("lastName")(e.target.value)} aria-invalid={!!errors.lastName || undefined} required /></Field>
       </div>
       <Field id="em" label="Email" error={errors.email}><input className="inp" id="em" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={f.email} onChange={(e) => set("email")(e.target.value)} aria-invalid={!!errors.email || undefined} required /></Field>
+      <Field id="mob" label="Mobile number" error={errors.phone} hint="UK mobile, so we can reach you about a win."><input className="inp" id="mob" type="tel" inputMode="tel" autoComplete="tel" placeholder="07700 900123" value={f.phone} onChange={(e) => set("phone")(e.target.value)} aria-invalid={!!errors.phone || undefined} required /></Field>
       <Field id="pw" label="Password" error={errors.password} hint="At least 8 characters"><Password id="pw" value={f.password} onChange={set("password")} autoComplete="new-password" invalid={!!errors.password} /></Field>
       <div className="field">
         <span className="lbl" id="dobl">Date of birth</span>
@@ -89,7 +90,11 @@ export function JoinForm({ next, referralCode = null }: { next: string | null; r
       </div>
       <label className="row g12" style={{ padding: "6px 0", cursor: "pointer" }}>
         <input type="checkbox" className="sw" checked={f.marketing} onChange={(e) => set("marketing")(e.target.checked)} />
-        <span style={{ fontWeight: 700, fontSize: 14 }}>Send me new comps &amp; offers (optional)</span>
+        <span style={{ fontWeight: 700, fontSize: 14 }}>Email me new comps &amp; offers (optional)</span>
+      </label>
+      <label className="row g12" style={{ padding: "6px 0", cursor: "pointer" }}>
+        <input type="checkbox" className="sw" checked={f.sms} onChange={(e) => set("sms")(e.target.checked)} />
+        <span style={{ fontWeight: 700, fontSize: 14 }}>Text me new comps &amp; offers (optional)</span>
       </label>
       {general && Object.keys(errors).length === 0 && <div className="notice notice-p" role="alert"><Svg name="info" size={18} /><span>{general}</span></div>}
       <button type="submit" className="btn btn-y btn-lg btn-block gg-cta" disabled={busy}>{busy ? <span className="spin" /> : "Create Account"}</button>

@@ -76,9 +76,9 @@ describe("accounts", () => {
     const b = new Browser(site.origin);
     const bad = await b.api("/api/auth/register", { firstName: "", lastName: "S", email: "nope", password: "short", dateOfBirth: "2015-01-01" });
     expect(bad.status).toBe(422);
-    expect(Object.keys(bad.body.errors).sort()).toEqual(["dateOfBirth", "email", "firstName", "password"]);
+    expect(Object.keys(bad.body.errors).sort()).toEqual(["dateOfBirth", "email", "firstName", "password", "phone"]);
     const email = `p${Date.now()}@example.com`;
-    expect((await b.api("/api/auth/register", { firstName: "Sam", lastName: "Jones", email, password: "correct-horse", dateOfBirth: "1990-05-05", marketingOptIn: false })).status).toBe(201);
+    expect((await b.api("/api/auth/register", { firstName: "Sam", lastName: "Jones", email, password: "correct-horse", dateOfBirth: "1990-05-05", phone: "07700 900123", marketingOptIn: false })).status).toBe(201);
     expect(text((await b.page("/account")).html)).toContain("Hi Sam");
     const c = (await comps())["cash-bang"];
     const blocked = await b.api("/api/checkout", { lines: [{ competitionId: c.id, quantity: 10 }], payWith: "card", useWallet: false, requestId: uuid() });
@@ -186,7 +186,7 @@ describe("buying and playing", () => {
   it("safer play: a break blocks buying at once", async () => {
     const b = new Browser(site.origin);
     const email = `brk${Date.now()}@example.com`;
-    await b.api("/api/auth/register", { firstName: "Bo", lastName: "Break", email, password: "correct-horse", dateOfBirth: "1990-05-05" });
+    await b.api("/api/auth/register", { firstName: "Bo", lastName: "Break", email, password: "correct-horse", dateOfBirth: "1990-05-05", phone: "07700 900123" });
     expect((await b.api("/api/me/break", { days: 1 })).status).toBe(200);
     expect((await b.api("/api/me")).body.playBlock).toBe("cool_off");
     expect(text((await b.page("/competitions/cash-bang")).html)).toMatch(/break/i);

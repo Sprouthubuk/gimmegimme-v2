@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Tracking\MetaEvents;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\AccountPresenter;
 use App\Models\User;
 use App\Services\Referrals;
+use App\Support\UkMobile;
+use App\Tracking\MetaEvents;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
@@ -37,7 +38,9 @@ class AuthController extends Controller
             'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', PasswordRule::min(8), 'max:200'],
             'dateOfBirth' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.now()->subYears(18)->toDateString(), 'after:1900-01-01'],
+            'phone' => ['required', 'string', 'max:30', UkMobile::rule()],
             'marketingOptIn' => ['sometimes', 'boolean'],
+            'smsOptIn' => ['sometimes', 'boolean'],
             'referralCode' => ['sometimes', 'nullable', 'string', 'max:20'],
             'deviceId' => ['sometimes', 'nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9-]+$/'],
             'next' => ['sometimes', 'nullable', 'string', 'max:500'],
@@ -46,13 +49,14 @@ class AuthController extends Controller
             'dateOfBirth.before_or_equal' => 'You must be 18 or over to join.',
             'dateOfBirth.*' => 'Enter your date of birth.',
             'password.min' => 'Use at least 8 characters.',
+            'phone.required' => UkMobile::MESSAGE,
         ]);
         $u = new User;
         $u->forceFill([
             'first_name' => trim($d['firstName']), 'last_name' => trim($d['lastName']), 'email' => Str::lower(trim($d['email'])),
-            'password' => $d['password'], 'date_of_birth' => $d['dateOfBirth'],
-            // Marketing is only ever added by a box the player ticked, dated when they ticked it.
-            ...$u->marketingChoices(($d['marketingOptIn'] ?? false) === true, false),
+            'password' => $d['password'], 'date_of_birth' => $d['dateOfBirth'], 'phone' => UkMobile::normalise($d['phone']),
+            // Marketing is only ever added by a box the player ticked (email and SMS each their own), dated when ticked.
+            ...$u->marketingChoices(($d['marketingOptIn'] ?? false) === true, ($d['smsOptIn'] ?? false) === true),
         ])->save();
         // Refer a Friend: linked now or never. Device and IP are kept only as hashes, for the fraud checks.
         app(Referrals::class)->attach($u, $d['referralCode'] ?? null, $d['deviceId'] ?? null, $r->ip());

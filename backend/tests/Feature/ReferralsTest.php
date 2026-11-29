@@ -41,7 +41,7 @@ class ReferralsTest extends TestCase
     {
         $this->withServerVariables(['REMOTE_ADDR' => $ip])->postJson('/api/auth/register', [
             'firstName' => 'Friend', 'lastName' => 'Test', 'email' => $email, 'password' => 'a-long-password-1',
-            'dateOfBirth' => now()->subYears(25)->toDateString(), 'referralCode' => strtolower($referrer->referral_code),
+            'dateOfBirth' => now()->subYears(25)->toDateString(), 'phone' => '07700900123', 'referralCode' => strtolower($referrer->referral_code),
             'deviceId' => $device ?? 'dev-'.Str::lower(Str::random(10)),
         ])->assertSuccessful();
         $this->flushSession();

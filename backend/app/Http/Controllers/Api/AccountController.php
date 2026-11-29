@@ -13,6 +13,7 @@ use App\Notifications\WithdrawalUpdate;
 use App\Services\Orders;
 use App\Services\Settings;
 use App\Services\Wallet;
+use App\Support\UkMobile;
 use App\Tracking\MetaEvents;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -107,8 +108,8 @@ class AccountController extends Controller
 
     public function profile(Request $r): JsonResponse
     {
-        $d = $r->validate(['phone' => ['present', 'nullable', 'string', 'max:20', 'regex:/^[0-9 +()-]{7,20}$/']]);
-        $r->user()->forceFill(['phone' => $d['phone'] ? trim($d['phone']) : null])->save();
+        $d = $r->validate(['phone' => ['required', 'string', 'max:30', UkMobile::rule()]], ['phone.required' => UkMobile::MESSAGE]);
+        $r->user()->forceFill(['phone' => UkMobile::normalise($d['phone'])])->save();
 
         return response()->json($this->present()->me($r->user()));
     }

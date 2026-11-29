@@ -79,7 +79,7 @@ it("a new player and a regular player can buy, pay, play and recover from a fail
     await shot(p, "join");
     await hydrated(p);
     const email = `newbie${Date.now()}@example.com`;
-    await p.fill("#fn", "Jo"); await p.fill("#ln", "Bloggs"); await p.fill("#em", email); await p.fill("#pw", "a-good-password-1");
+    await p.fill("#fn", "Jo"); await p.fill("#ln", "Bloggs"); await p.fill("#em", email); await p.fill("#mob", "07700 900123"); await p.fill("#pw", "a-good-password-1");
     await p.fill('[aria-label="Day"]', "05"); await p.fill('[aria-label="Month"]', "06"); await p.fill('[aria-label="Year"]', "1992");
     await shot(p, "join-filled");
     await timed("join submit", async () => { await p.locator('[data-testid="join-form"] button[type="submit"]').click(); await p.waitForURL((u) => !u.pathname.startsWith("/join"), { timeout: 20000 }); await p.waitForLoadState("networkidle"); });

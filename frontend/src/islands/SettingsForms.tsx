@@ -40,7 +40,7 @@ export default function SettingsForms({ me }: { me: Me }) {
         <h2 className="h3">Personal Details</h2>
         <div className="r2"><div className="field"><label htmlFor="fn">First name</label><input className="inp" id="fn" value={me.firstName} disabled /></div><div className="field"><label htmlFor="ln">Last name</label><input className="inp" id="ln" value={me.lastName} disabled /></div></div>
         <div className="field"><label htmlFor="em">Email</label><input className="inp" id="em" type="email" value={me.email} disabled /></div>
-        <div className="field"><label htmlFor="ph">Mobile</label><input className="inp" id="ph" type="tel" autoComplete="tel" placeholder="07…" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
+        <div className="field"><label htmlFor="ph">Mobile</label><input className="inp" id="ph" type="tel" inputMode="tel" autoComplete="tel" placeholder="07700 900123" value={phone} onChange={(e) => setPhone(e.target.value)} required /><span className="hint">UK mobile. You can change it, but not remove it.</span></div>
         <div className="field"><span className="lbl">Date of birth</span><div style={{ fontWeight: 700, padding: "6px 0" }}>{dobSet ? "Confirmed" : "Not set yet: add it below"}</div><span className="hint">Contact us to change your name, email or date of birth.</span></div>
         {details.note}
         <button type="submit" className="btn btn-y gg-cta" disabled={details.busy}>Save Changes</button>

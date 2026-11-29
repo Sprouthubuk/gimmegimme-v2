@@ -144,7 +144,7 @@ class MetaTrackingTest extends TestCase
     public function test_sign_up_and_top_up_are_sent_with_the_ids_the_browser_uses(): void
     {
         $me = $this->withCredentials()->withUnencryptedCookies(['gg_consent' => 'accepted', '_fbp' => self::FBP])->postJson('/api/auth/register', [
-            'firstName' => 'Sam', 'lastName' => 'Jones', 'email' => 'sam@example.com', 'password' => 'a-long-password', 'dateOfBirth' => '1990-05-01',
+            'firstName' => 'Sam', 'lastName' => 'Jones', 'email' => 'sam@example.com', 'password' => 'a-long-password', 'dateOfBirth' => '1990-05-01', 'phone' => '07700900123',
         ])->assertCreated()->json();
         $u = User::query()->findOrFail($me['id']);
         $u->forceFill(['email_verified_at' => now()])->save();
