@@ -77,7 +77,7 @@ export function JoinForm({ next, referralCode = null }: { next: string | null; r
         <Field id="ln" label="Last name" error={errors.lastName}><input className="inp" id="ln" autoComplete="family-name" value={f.lastName} onChange={(e) => set("lastName")(e.target.value)} aria-invalid={!!errors.lastName || undefined} required /></Field>
       </div>
       <Field id="em" label="Email" error={errors.email}><input className="inp" id="em" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={f.email} onChange={(e) => set("email")(e.target.value)} aria-invalid={!!errors.email || undefined} required /></Field>
-      <Field id="mob" label="Mobile number" error={errors.phone} hint="UK mobile, so we can reach you about a win."><input className="inp" id="mob" type="tel" inputMode="tel" autoComplete="tel" placeholder="07700 900123" value={f.phone} onChange={(e) => set("phone")(e.target.value)} aria-invalid={!!errors.phone || undefined} required /></Field>
+      <Field id="mob" label="Mobile number" error={errors.phone}><input className="inp" id="mob" type="tel" inputMode="tel" autoComplete="tel" placeholder="07700 900123" value={f.phone} onChange={(e) => set("phone")(e.target.value)} aria-invalid={!!errors.phone || undefined} required /></Field>
       <Field id="pw" label="Password" error={errors.password} hint="At least 8 characters"><Password id="pw" value={f.password} onChange={set("password")} autoComplete="new-password" invalid={!!errors.password} /></Field>
       <div className="field">
         <span className="lbl" id="dobl">Date of birth</span>
