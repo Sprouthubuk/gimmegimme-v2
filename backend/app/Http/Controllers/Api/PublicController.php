@@ -14,6 +14,7 @@ use App\Services\CompetitionState;
 use App\Services\DrawResults;
 use App\Services\Fulfilment;
 use App\Services\GimmeBoxPacker;
+use App\Services\QualifyingSpend;
 use App\Services\Settings;
 use App\Support\PresenterKey;
 use App\Support\PrizeNames;
@@ -48,7 +49,7 @@ class PublicController extends Controller
 
     private function present(): CompetitionPresenter
     {
-        return new CompetitionPresenter($this->state(), new Bundles($this->state()));
+        return new CompetitionPresenter($this->state(), new Bundles($this->state()), app(QualifyingSpend::class));
     }
 
     public function site(): JsonResponse

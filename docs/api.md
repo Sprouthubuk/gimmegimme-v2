@@ -76,6 +76,11 @@ with `POST /api/competitions/{slug}/free-entry` (no body): the same play check a
 `code` `sales_closed`), then `201 {order: {number, status: "paid"}}`; `422` `code` `already_entered` (has their ticket),
 `closed` (not open, or sold out) or `not_free`. The order page shows the ticket and plays any instant win.
 
+Spend to unlock (owner, 29 Nov 2026): every summary carries `minSpendPence` (null = none). With one, the detail carries
+`spendFrom` (ISO, when counting started: the competition's opening) and `mySpendPence` (the signed-in player's real-money
+spend on paid ticket orders since then; never bonus, refunds or top-ups; null when signed out). Claiming before the
+minimum is met is `422` `code` `min_spend` with a message saying how much more. Postal entry never needs it.
+
 Mystery Hunts (owner, 26 Nov 2026; docs/mystery-hunt.md): `CompetitionDetail.hunt` is `HuntBoard` or `null`. It carries the
 theme (`symbolName`, `hashtag`, `facebookUrl`, colours, `intro`), `claimHours`, `boardSize`, `found`, `notWon`, `picks[]`
 (`{number, name, prizeName, valuePence, prizeType, pickedAt}`, the name masked like /winners), `prizes[]` (the hidden prizes,

@@ -25,7 +25,7 @@ const LABELS = { claw_machine: "Claw Machine", slots: "Slots", scratch_card: "Sc
 const LADDER = [["King of the Jungle", 75000, 1], ["Golden Grub", 22222, 1], ["Croc Cash", 11111, 3], ["Snake Stash", 5555, 6], ["Spider Silver", 2222, 15], ["Cockroach Coins", 1111, 40], ["Beetle Bonus", 555, 100], ["Witchetty Win", 222, 250], ["Bug Bite", 111, 600], ["Creepy Crawly Cash", 50, 1500]];
 
 function comp(id, slug, title, type, game, skin, img, price, top, sold, subtitle, extra = {}) {
-  return { id, slug, title, type, status: "live", game, gameLabel: game ? LABELS[game] : null, skin, image: `${SELF}/media/${img}.webp`, imageSmall: `${SELF}/media/${img}.webp`, imageSrcset: null, pricePence: price, topPrizePence: top, subtitle, soldPercent: sold, maxTickets: 50000, ticketsSold: sold * 500, ticketsLeft: 50000 - sold * 500, maxPerPerson: null, prizeCount: type === "instant" ? 2516 : null, boost: null, endPrize: null, opensAt: null, closesAt: type === "draw" ? drawAt : closes, drawAt: type === "draw" ? drawAt : null, featured: false, tags: [], featuredBundle: null, isFree: false, ...extra };
+  return { id, slug, title, type, status: "live", game, gameLabel: game ? LABELS[game] : null, skin, image: `${SELF}/media/${img}.webp`, imageSmall: `${SELF}/media/${img}.webp`, imageSrcset: null, pricePence: price, topPrizePence: top, subtitle, soldPercent: sold, maxTickets: 50000, ticketsSold: sold * 500, ticketsLeft: 50000 - sold * 500, maxPerPerson: null, prizeCount: type === "instant" ? 2516 : null, boost: null, endPrize: null, opensAt: null, closesAt: type === "draw" ? drawAt : closes, drawAt: type === "draw" ? drawAt : null, featured: false, tags: [], featuredBundle: null, isFree: false, minSpendPence: null, ...extra };
 }
 const COMPS = [
   comp("c-bush", "bush-bucks-jungle-trial", "Bush Bucks – Jungle Trial", "instant", "claw_machine", "classic", "bush-lg", 25, 75000, 2, "2,516 wins", { featured: true }),
@@ -38,6 +38,7 @@ const COMPS = [
   comp("c-dasher", "dashers-dosh-drop", "Dasher’s Dosh Drop", "instant", "spin_wheel", "christmas", "dasher", 25, 44444, 7, "Instant wins"),
   comp("c-bingo", "jingle-bell-bingo-bonanza", "Jingle Bell Bingo Bonanza", "instant", "bingo_card", "christmas", "bingo", 10, 33333, 7, "Instant wins"),
   comp("c-cracker", "chris-crackers-cash-bang", "Chris Cracker’s Cash Bang", "instant", "balloon_pop", "christmas", "cracker", 5, 22222, 8, "Instant wins"),
+  comp("c-perk", "players-perk-fiver", "Players' Perk Fiver", "draw", null, "classic", "dasher", 0, 5000, 3, "Spend £5 to unlock", { isFree: true, minSpendPence: 500, maxPerPerson: 1, maxTickets: 2000, ticketsSold: 60, ticketsLeft: 1940 }),
   comp("c-freebie", "free-festive-fiver", "Free Festive Fiver", "draw", null, "classic", "dasher", 0, 500, 12, "Free to enter", { isFree: true, maxPerPerson: 1, maxTickets: 5000, ticketsSold: 600, ticketsLeft: 4400 }),
   comp("c-bauble", "christmas-bauble-hunt", "The Christmas Bauble Hunt", "instant", "scratch_card", "christmas", "scrooge", 20, 5000, 12, "212 instant wins", { maxTickets: 7500, ticketsSold: 900, ticketsLeft: 6600, prizeCount: 212, endPrize: { name: "£100 Cash", valuePence: 10000, count: 1 }, hunt: {
     themeName: "Christmas Baubles", symbolName: "Mystery Bauble", symbolPlural: "Mystery Baubles", symbolImage: null, hashtag: "#BaubleHunt", facebookUrl: "https://www.facebook.com/groups/gimmegimmeprizes",
@@ -65,10 +66,20 @@ for (const [slug, ids, best] of [["lush-snow-fairy-wonderland", [1, 2, 3, 4], 2]
 const byId = new Map(COMPS.map((c) => [c.id, c]));
 const bySlug = new Map(COMPS.map((c) => [c.slug, c]));
 
+/** Mirrors App\\Services\\QualifyingSpend: real money on paid ticket orders since the competition opened (the mock opens everything at start). */
+const MOCK_OPENED = new Date().toISOString();
+function spentSince(user) {
+  let p = 0;
+  for (const o of orders.values()) if (o.user === user.email && !o.deposit && o.status === "paid") p += Math.max(0, o.totalPence - (o.bonusPence ?? 0));
+  return p;
+}
+
 function detail(c, user) {
   const held = user ? user.tickets.filter((t) => t.competitionId === c.id).length : 0;
   return {
     ...c,
+    spendFrom: c.minSpendPence ? MOCK_OPENED : null,
+    mySpendPence: c.minSpendPence && user ? spentSince(user) : null,
     description: c.type === "draw" ? `Win the ${c.title}. One winner picked at random, live.` : `Are you brave enough? ${c.title} — every ticket plays one go, with instant prizes up to £${(c.topPrizePence / 100).toFixed(2)}.`,
     howToPlay: c.type === "instant" ? "Buy tickets and each one plays one game. Your result is locked in at purchase — the game just reveals it." : null,
     heldByMe: held,
@@ -489,6 +500,7 @@ route("POST", "/api/competitions/:slug/free-entry", authed((req, res, { user, pa
   const block = playBlock(user);
   if (block) return fail(res, 403, "You can't play right now.", undefined);
   if (user.tickets.some((t) => t.competitionId === c.id)) return fail(res, 422, "You’ve already got your free ticket for this one.");
+  if (c.minSpendPence && spentSince(user) < c.minSpendPence) return fail(res, 422, `Spend £${(c.minSpendPence / 100).toFixed(2)} on tickets to unlock this one. You’ve spent £${(spentSince(user) / 100).toFixed(2)} so far.`);
   const number = `GG-${++orderSeq}`;
   const o = { number, user: user.email, status: "pending_payment", lines: [{ competitionId: c.id, quantity: 1, paidQuantity: 0, freeQuantity: 1, bundleLabel: null }], totalPence: 0, cardPence: 0, walletPence: 0 };
   orders.set(number, o);

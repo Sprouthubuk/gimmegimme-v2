@@ -102,6 +102,8 @@ class CompetitionResource extends Resource
                     }),
                 Money::input('price_pence', 'Ticket price')->required()->disabled($locked)->readOnly(fn (Get $get) => (bool) $get('is_free'))->live(onBlur: true),
                 TextInput::make('max_tickets')->label('Tickets')->integer()->minValue(1)->maxValue(10_000_000)->required()->disabled($locked)->live(onBlur: true),
+                Money::input('min_spend_pence', 'Minimum spend to enter')->disabled($locked)->visible(fn (Get $get) => (bool) $get('is_free'))->columnSpanFull()
+                    ->helperText('Optional. Players must spend this much on tickets (real money, not bonus) from when this competition opens before they can claim. Leave empty for none. Postal entry never needs it. Don’t advertise it as “free”.'),
                 TextInput::make('max_per_person')->label('Max tickets per person')->integer()->minValue(1)->disabled($locked)->readOnly(fn (Get $get) => (bool) $get('is_free'))
                     ->lte('max_tickets')->helperText('Shown on the competition page and enforced at checkout. Leave empty for no limit.'),
                 TextInput::make('min_tickets')->label('Minimum tickets per order')->integer()->minValue(1)->default(1)->required()->disabled($locked)

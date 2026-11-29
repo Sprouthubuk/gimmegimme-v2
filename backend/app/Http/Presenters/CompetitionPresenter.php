@@ -7,6 +7,7 @@ use App\Models\HuntClaim;
 use App\Models\User;
 use App\Services\Bundles;
 use App\Services\CompetitionState;
+use App\Services\QualifyingSpend;
 use App\Support\PrizeNames;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,7 @@ final class CompetitionPresenter
     /** @var array<string, object>|null instant prizes Verity added after launch, totals per Verity competition ref, read once per request */
     private ?array $boosts = null;
 
-    public function __construct(private CompetitionState $state, private Bundles $bundles) {}
+    public function __construct(private CompetitionState $state, private Bundles $bundles, private QualifyingSpend $spend) {}
 
     /** Instant prizes Verity added to a competition after launch (prize boost, spec §17): count, value, top prize, when; or null. */
     public function boost(Competition $c): ?object
@@ -62,6 +63,8 @@ final class CompetitionPresenter
             ...$c->pictureFields(),
             'pricePence' => $c->price_pence,
             'isFree' => $c->isFree(),
+            // Spend to unlock (owner, 29 Nov 2026): a free competition that needs this much spent on tickets since it opened.
+            'minSpendPence' => $c->needsSpend() ? (int) $c->min_spend_pence : null,
             'topPrizePence' => $top ?: null,
             'subtitle' => $c->subtitle ?? ($c->isInstant() ? number_format($prizeCount).' instant wins' : null),
             'soldPercent' => $this->state->soldPercent($c),
@@ -110,6 +113,8 @@ final class CompetitionPresenter
             'renamedPrizes' => $v ? PrizeNames::renamed($v->id) : [],
             'howToPlay' => $c->how_to_play,
             'heldByMe' => $user ? $this->state->held($c, $user->ownerRef()) : 0,
+            'spendFrom' => $c->needsSpend() ? QualifyingSpend::from($c)?->toIso8601String() : null,
+            'mySpendPence' => $user ? $this->spend->forCompetition($user, $c) : null,
             'cashAlternativePence' => $c->cash_alternative_pence,
             'prizes' => $prizes,
             'endPrize' => $c->end_prize_name ? ['name' => $c->end_prize_name, 'valuePence' => (int) $c->end_prize_value_pence, 'count' => $c->endPrizeCount()] : null,

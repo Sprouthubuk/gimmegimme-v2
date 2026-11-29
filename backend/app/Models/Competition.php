@@ -18,7 +18,7 @@ class Competition extends Model
     protected $guarded = ['id', 'verity_ref', 'published_at', 'result_published_at', 'result_published_how'];
 
     /** Once published, these are Verity's terms and never change. */
-    public const LOCKED_WHEN_PUBLISHED = ['type', 'price_pence', 'max_tickets', 'max_per_person', 'min_tickets', 'closes_at', 'end_prize_count', 'end_prize_type', 'hunt_theme_id', 'is_free'];
+    public const LOCKED_WHEN_PUBLISHED = ['type', 'price_pence', 'max_tickets', 'max_per_person', 'min_tickets', 'closes_at', 'end_prize_count', 'end_prize_type', 'hunt_theme_id', 'is_free', 'min_spend_pence'];
 
     /** How an end prize is paid: to the winner's winnings automatically, or handled by hand. */
     public const END_PRIZE_TYPES = ['site_credit' => 'Site credit (paid to winnings automatically)', 'physical' => 'Handled by hand (cars, holidays, cash by transfer…)'];
@@ -98,6 +98,12 @@ class Competition extends Model
     public function isFree(): bool
     {
         return (bool) $this->is_free;
+    }
+
+    /** A free competition that unlocks only after a minimum spend on tickets since it opened (App\\Services\\QualifyingSpend). */
+    public function needsSpend(): bool
+    {
+        return $this->isFree() && (int) $this->min_spend_pence > 0;
     }
 
     /** A Mystery Hunt: an instant-win game with a theme and a hunt symbol prize (docs/mystery-hunt.md). */
