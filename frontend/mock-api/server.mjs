@@ -100,8 +100,16 @@ const sessions = new Map(); // token -> email
 const orders = new Map(); // number -> order
 let orderSeq = 1000;
 
-function newUser({ firstName, lastName, email, password, dateOfBirth, verified = false, wallet = 0 }) {
-  const u = { id: `u-${users.size + 1}`, firstName, lastName, email, password, dateOfBirth, emailVerified: verified, phone: null, address: { line1: null, line2: null, city: null, postcode: null }, marketing: { email: false, sms: false, winNotifications: true }, memberSince: iso(now - 3 * DAY), deposit: wallet, winnings: 0, bonus: 0, tx: [], tickets: [], limits: { weeklyDepositPence: null, pending: null, coolOffUntil: null, selfExcludedUntil: null, reminders: { sessionMinutes: null, weeklySummary: true } } };
+/** A UK mobile as +447…, or null. Mirrors App\\Support\\UkMobile. */
+function ukMobile(typed) {
+  let n = String(typed ?? "").trim().replace(/[\s().-]/g, "");
+  if (n.startsWith("+44")) n = n.slice(3); else if (n.startsWith("0044")) n = n.slice(4); else if (n.startsWith("44") && n.length === 12) n = n.slice(2); else if (n.startsWith("0")) n = n.slice(1);
+  if (n.startsWith("0")) n = n.slice(1);
+  return /^7\d{9}$/.test(n) ? `+44${n}` : null;
+}
+
+function newUser({ firstName, lastName, email, password, dateOfBirth, phone = null, smsOptIn = false, marketingOptIn = false, verified = false, wallet = 0 }) {
+  const u = { id: `u-${users.size + 1}`, firstName, lastName, email, password, dateOfBirth, emailVerified: verified, phone: ukMobile(phone), address: { line1: null, line2: null, city: null, postcode: null }, marketing: { email: marketingOptIn === true, sms: smsOptIn === true, winNotifications: true }, memberSince: iso(now - 3 * DAY), deposit: wallet, winnings: 0, bonus: 0, tx: [], tickets: [], limits: { weeklyDepositPence: null, pending: null, coolOffUntil: null, selfExcludedUntil: null, reminders: { sessionMinutes: null, weeklySummary: true } } };
   if (wallet) u.tx.push({ id: crypto.randomUUID(), at: iso(now - DAY), description: "Top up · Card", amountPence: wallet, direction: "in", bucket: "deposit" });
   users.set(email.toLowerCase(), u);
   return u;
@@ -361,6 +369,7 @@ route("POST", "/api/auth/register", async (req, res) => {
   if (!b.lastName) errors.lastName = ["Enter your last name."];
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email || "")) errors.email = ["Enter a valid email address."];
   else if (users.has(b.email.toLowerCase())) errors.email = ["There's already an account with that email. Try logging in."];
+  if (!ukMobile(b.phone)) errors.phone = ["Enter a UK mobile number, for example 07700 900123."];
   if (!b.password || b.password.length < 8) errors.password = ["Use at least 8 characters."];
   if (!/^\d{4}-\d{2}-\d{2}$/.test(b.dateOfBirth || "") || isNaN(new Date(b.dateOfBirth))) errors.dateOfBirth = ["Enter your date of birth."];
   else if (age(b.dateOfBirth) < 18) errors.dateOfBirth = ["You must be 18 or over to join."];
@@ -423,7 +432,7 @@ route("GET", "/api/me/limits", authed((req, res, { user }) => send(res, 200, use
 route("POST", "/api/me/limits", authed(async (req, res, { user }) => { const b = await readJson(req); user.limits.weeklyDepositPence = b.weeklyDepositPence ?? null; send(res, 200, user.limits); }));
 route("POST", "/api/me/break", authed(async (req, res, { user }) => { const b = await readJson(req); user.limits.coolOffUntil = iso(Date.now() + (Number(b.days) || 1) * DAY); send(res, 200, user.limits); }));
 route("POST", "/api/me/self-exclude", authed(async (req, res, { user }) => { const b = await readJson(req); user.limits.selfExcludedUntil = iso(Date.now() + (Number(b.months) || 6) * 30 * DAY); send(res, 200, user.limits); }));
-route("PATCH", "/api/me/profile", authed(async (req, res, { user }) => { const b = await readJson(req); user.phone = b.phone || null; send(res, 200, meJson(user)); }));
+route("PATCH", "/api/me/profile", authed(async (req, res, { user }) => { const b = await readJson(req); const m = ukMobile(b.phone); if (!m) return fail(res, 422, "Please check the form.", { phone: ["Enter a UK mobile number, for example 07700 900123."] }); user.phone = m; send(res, 200, meJson(user)); }));
 route("PATCH", "/api/me/address", authed(async (req, res, { user }) => { const b = await readJson(req); if (user.address.line1) return fail(res, 422, "Contact us to change your address."); user.address = { line1: b.line1, line2: b.line2 || null, city: b.city, postcode: b.postcode }; send(res, 200, meJson(user)); }));
 route("PATCH", "/api/me/date-of-birth", authed(async (req, res, { user }) => { const b = await readJson(req); if (user.dateOfBirth) return fail(res, 422, "Contact us to change your date of birth."); const d = String(b.dateOfBirth ?? ""); const adult = /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(d) <= new Date(Date.now() - 18 * 365.25 * 864e5); if (!adult) return fail(res, 422, "Please check the form.", { dateOfBirth: ["You must be 18 or over to play."] }); user.dateOfBirth = d; send(res, 200, meJson(user)); }));
 route("PATCH", "/api/me/preferences", authed(async (req, res, { user }) => { const b = await readJson(req); user.marketing = { email: !!b.email, sms: !!b.sms, winNotifications: !!b.winNotifications }; send(res, 200, meJson(user)); }));

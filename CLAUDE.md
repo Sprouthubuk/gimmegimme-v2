@@ -97,6 +97,12 @@ Read before every task. If a request conflicts with this, stop and ask.
 - Promo ticket cap: voucher tickets + Gimme Box bonus tickets per draw never pass `promo_ticket_cap_pct`
   (default 5%), counted and checked only in `App\Services\PromoCap`, with the competition row locked
   (checkout, voucher redeem). Postal entries are never capped or counted. Players see a neutral notice, never the numbers.
+- SMS marketing (owner, 29 Nov 2026): a player is texted only if they ticked SMS (its own unticked box at sign-up or in
+  settings, dated). The only list is `App\Support\SmsAudience` (Admin → Players → Export SMS List): opted in, a UK
+  mobile, 18+, not closed, on hold, self-excluded, on a break, admin or staff. Never pick players for marketing any
+  other way. The export holds first name, mobile and consent date only, and logs counts only.
+- A UK mobile is required at sign-up and can be changed but not removed in settings; every number goes through
+  `App\Support\UkMobile` and is stored as `+447…` (the mock API mirrors it).
 - Never invent winners, reviews or trust figures. Free postal route always visible.
 - All dates shown in UK time (`frontend/src/lib/time.ts`).
 

@@ -47,7 +47,7 @@ describe("Gimme Box", () => {
 describe("Refer a Friend", () => {
   it("a share link fills in the join page with who invited you, and both sides get a voucher to use", async () => {
     const a = new Browser(site.origin);
-    expect((await a.api("/api/auth/register", { firstName: "Alex", lastName: "Ref", email: uniq(), password: "correct-horse", dateOfBirth: "1990-05-05" })).status).toBe(201);
+    expect((await a.api("/api/auth/register", { firstName: "Alex", lastName: "Ref", email: uniq(), password: "correct-horse", dateOfBirth: "1990-05-05", phone: "07700 900123" })).status).toBe(201);
     const page = await a.page("/account/refer");
     expect(page.res.status).toBe(200);
     const mine = (await a.api("/api/me/referrals")).body;
@@ -60,7 +60,7 @@ describe("Refer a Friend", () => {
     const join = await f.page(`/join?ref=${mine.code}`);
     expect(join.html).toContain('data-testid="invite-banner"');
     expect(text(join.html)).toContain("Alex invited you");
-    expect((await f.api("/api/auth/register", { firstName: "Fran", lastName: "Friend", email: uniq(), password: "correct-horse", dateOfBirth: "1991-05-05", referralCode: mine.code, deviceId: "dev-test-1" })).status).toBe(201);
+    expect((await f.api("/api/auth/register", { firstName: "Fran", lastName: "Friend", email: uniq(), password: "correct-horse", dateOfBirth: "1991-05-05", phone: "07700 900123", referralCode: mine.code, deviceId: "dev-test-1" })).status).toBe(201);
 
     const v = (await a.api("/api/me/referrals")).body.vouchers[0];
     expect(v.status).toBe("available");

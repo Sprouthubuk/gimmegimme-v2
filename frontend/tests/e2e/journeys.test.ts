@@ -12,12 +12,12 @@ describe("sign up", () => {
     const b = new Browser(site.origin);
     const r = await b.api("/api/auth/register", { firstName: "", lastName: "Smith", email: "nope", password: "short", dateOfBirth: "2015-01-01" });
     expect(r.status).toBe(422);
-    expect(Object.keys(r.body.errors).sort()).toEqual(["dateOfBirth", "email", "firstName", "password"]);
+    expect(Object.keys(r.body.errors).sort()).toEqual(["dateOfBirth", "email", "firstName", "password", "phone"]);
   });
   it("a new player signs up, lands on the account page, and must confirm their email before playing", async () => {
     const b = new Browser(site.origin);
     const email = uniq();
-    expect((await b.api("/api/auth/register", { firstName: "Sam", lastName: "Jones", email, password: "correct-horse", dateOfBirth: "1990-05-05", marketingOptIn: false })).status).toBe(201);
+    expect((await b.api("/api/auth/register", { firstName: "Sam", lastName: "Jones", email, password: "correct-horse", dateOfBirth: "1990-05-05", phone: "07700 900123", marketingOptIn: false })).status).toBe(201);
     const { html } = await b.page("/account");
     expect(text(html)).toContain("Hi Sam");
     expect(html).toContain("Confirm your email address");

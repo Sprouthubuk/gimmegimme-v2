@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Services\DrawResults;
 use App\Models\ContactMessage;
 use App\Models\Order;
 use App\Models\PrizeClaim;
@@ -12,15 +11,18 @@ use App\Models\Withdrawal;
 use App\Notifications\PrizeWon;
 use App\Payments\CashflowsGateway;
 use App\Payments\PaymentGateway;
+use App\Services\DrawResults;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Sprouthub\Verity\Facades\Verity;
 use Sprouthub\Verity\Models\Competition;
+use Sprouthub\Verity\Models\Entry;
 use Tests\TestCase;
 
 class ApiTest extends TestCase
@@ -61,6 +63,13 @@ class ApiTest extends TestCase
     {
         Notification::fake();
         $base = ['firstName' => 'Sam', 'lastName' => 'Jones', 'email' => 'Sam@Example.com', 'password' => 'correct-horse', 'marketingOptIn' => false];
+        // A UK mobile is required: missing, a landline or nonsense is refused with the same message.
+        foreach ([[], ['phone' => ''], ['phone' => '0117 496 0000'], ['phone' => '12345']] as $bad) {
+            $this->postJson('/api/auth/register', $base + $bad + ['dateOfBirth' => '1990-05-05'])
+                ->assertStatus(422)->assertJsonPath('errors.phone.0', 'Enter a UK mobile number, for example 07700 900123.');
+        }
+        $this->assertSame(0, User::query()->count());
+        $base['phone'] = '07700 900123';
         $this->postJson('/api/auth/register', $base + ['dateOfBirth' => now()->subYears(18)->addDay()->toDateString()])
             ->assertStatus(422)->assertJsonPath('errors.dateOfBirth.0', 'You must be 18 or over to join.');
         $me = $this->postJson('/api/auth/register', $base + ['dateOfBirth' => '1990-05-05'])->assertCreated()->json();
@@ -68,6 +77,7 @@ class ApiTest extends TestCase
         $this->assertFalse($me['emailVerified']);
         $this->assertSame('email_unverified', $me['playBlock']);
         $this->assertFalse(User::query()->first()->marketing_email);
+        $this->assertSame('+447700900123', $me['phone']); // stored in the one form SMS tools take
         $this->getJson('/api/me')->assertOk()->assertJsonPath('firstName', 'Sam');
         Notification::assertSentTo(User::query()->first(), VerifyEmail::class);
         $this->postJson('/api/auth/register', $base + ['dateOfBirth' => '1990-05-05'])->assertStatus(422)->assertJsonValidationErrors('email');
@@ -259,10 +269,12 @@ class ApiTest extends TestCase
         Notification::fake();
         Carbon::setTestNow('2026-11-17 10:00:00');
         $this->postJson('/api/auth/register', ['firstName' => 'Sam', 'lastName' => 'Jones', 'email' => 'sam@example.com', 'password' => 'correct-horse',
-            'dateOfBirth' => '1990-05-05', 'marketingOptIn' => $ticked])->assertCreated();
+            'dateOfBirth' => '1990-05-05', 'phone' => '07700900123', 'marketingOptIn' => $ticked, 'smsOptIn' => $ticked])->assertCreated();
         $sam = User::query()->where('email', 'sam@example.com')->firstOrFail();
         $this->assertSame($ticked ? '2026-11-17 10:00:00' : null, $sam->marketing_email_consent_at?->toDateTimeString());
-        $this->assertNull($sam->marketing_sms_consent_at);
+        // SMS is its own unticked box: only ticking it adds SMS marketing.
+        $this->assertSame($ticked, $sam->marketing_sms);
+        $this->assertSame($ticked ? '2026-11-17 10:00:00' : null, $sam->marketing_sms_consent_at?->toDateTimeString());
         Carbon::setTestNow();
     }
 
@@ -312,8 +324,10 @@ class ApiTest extends TestCase
         $u = $this->player();
         $this->actingAs($u)->patchJson('/api/me/address', ['line1' => '1 High St', 'city' => 'Bristol', 'postcode' => 'bs14dj'])->assertOk()->assertJsonPath('address.postcode', 'BS1 4DJ');
         $this->patchJson('/api/me/address', ['line1' => 'Elsewhere', 'city' => 'Bath', 'postcode' => 'BA1 1AA'])->assertStatus(422)->assertJsonPath('code', 'fill_once');
-        $this->patchJson('/api/me/profile', ['phone' => '07700 900123'])->assertJsonPath('phone', '07700 900123');
+        $this->patchJson('/api/me/profile', ['phone' => '07700 900123'])->assertJsonPath('phone', '+447700900123');
         $this->patchJson('/api/me/profile', ['phone' => '<script>'])->assertStatus(422);
+        $this->patchJson('/api/me/profile', ['phone' => null])->assertStatus(422); // a mobile can be changed, not removed
+        $this->patchJson('/api/me/profile', ['phone' => '0117 496 0000'])->assertStatus(422)->assertJsonPath('errors.phone.0', 'Enter a UK mobile number, for example 07700 900123.');
     }
 
     public function test_deposits_and_withdrawals(): void
@@ -382,7 +396,7 @@ class ApiTest extends TestCase
         $c = $this->competition('instant', ['max_tickets' => 40, 'max_per_person' => 40], [['£100 Cash', 10000, 2, 'cash'], ['£5 Credit', 500, 8, 'site_credit']]);
         $this->competition('instant', [], [], false); // not published: no list
         $v = Competition::query()->where('ref', $c->verity_ref)->firstOrFail();
-        $table = \Illuminate\Support\Facades\DB::table('verity_instant_tickets')->where('competition_id', $v->id)->pluck('ticket_number')->sort()->values()->all();
+        $table = DB::table('verity_instant_tickets')->where('competition_id', $v->id)->pluck('ticket_number')->sort()->values()->all();
 
         // Before a single sale: all ten numbers, biggest prize first, none won.
         $list = $this->getJson('/api/competitions/'.$c->slug.'/winning-numbers')->assertOk()->json();
@@ -398,7 +412,7 @@ class ApiTest extends TestCase
         $u = $this->player(['first_name' => 'Amy', 'last_name' => 'Brook']);
         $this->topUp($u, 1000);
         $number = $this->checkout($u, $c, 20)->assertCreated()->json('order.number');
-        $mine = \Sprouthub\Verity\Models\Entry::query()->where('competition_id', $v->id)->pluck('number')->all();
+        $mine = Entry::query()->where('competition_id', $v->id)->pluck('number')->all();
         // Until Amy has played her reveal, her wins are marked won but not named anywhere.
         $early = collect($this->getJson('/api/competitions/'.$c->slug.'/winning-numbers?show=won')->json('data'));
         $this->assertTrue($early->every(fn ($r) => $r['won'] && $r['winnerName'] === null));
@@ -440,7 +454,7 @@ class ApiTest extends TestCase
         $u = $this->player();
         $this->topUp($u, 5000);
         $this->checkout($u, $c, 30)->assertCreated();
-        $numbers = \Sprouthub\Verity\Models\Entry::query()->orderBy('id')->pluck('number')->all();
+        $numbers = Entry::query()->orderBy('id')->pluck('number')->all();
         $this->assertNotSame(range(1, 30), $numbers);
         $this->assertNotSame(range(1, 30), collect($numbers)->sort()->values()->all());
     }
@@ -513,7 +527,7 @@ class ApiTest extends TestCase
         // Bug: "Enter Now" as a guest → join → confirm from the email (often another tab or browser)
         // landed on a page with no way back to the tickets they'd picked.
         Notification::fake();
-        $base = ['firstName' => 'Jo', 'lastName' => 'Bloggs', 'password' => 'correct-horse', 'dateOfBirth' => '1990-05-05'];
+        $base = ['firstName' => 'Jo', 'lastName' => 'Bloggs', 'password' => 'correct-horse', 'dateOfBirth' => '1990-05-05', 'phone' => '07700900123'];
         $this->postJson('/api/auth/register', $base + ['email' => 'jo@example.com', 'next' => '/checkout?buy=abc%3A10'])->assertSuccessful();
         $u = User::query()->where('email', 'jo@example.com')->firstOrFail();
         $url = null;
