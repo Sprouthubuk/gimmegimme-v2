@@ -28,6 +28,8 @@ export interface CompetitionSummary {
   pricePence: Pence;
   /** Free to enter (docs/free-entry.md): £0, one ticket each, claimed on the page with POST /competitions/{slug}/free-entry. */
   isFree: boolean;
+  /** Spend to unlock (owner, 29 Nov 2026): a free competition that needs this much spent on tickets (real money) since it opened; null = none. */
+  minSpendPence: Pence | null;
   /** Instant wins: the biggest prize value. Draws: the prize value. */
   topPrizePence: Pence | null;
   /** Shown under the price, e.g. "£50 cash alternative" or "2,516 wins". */
@@ -89,6 +91,10 @@ export interface CompetitionDetail extends CompetitionSummary {
   howToPlay: string | null;
   /** Tickets the signed-in player already holds (0 when signed out). */
   heldByMe: number;
+  /** With a minimum spend: when counting started (the competition's opening), ISO. */
+  spendFrom: string | null;
+  /** With a minimum spend: what the signed-in player has spent since `spendFrom` (null when signed out or no minimum). */
+  mySpendPence: Pence | null;
   cashAlternativePence: Pence | null;
   /** Instant wins: one row per prize tier, biggest first. */
   prizes: PrizeTier[];

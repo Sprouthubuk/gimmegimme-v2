@@ -97,6 +97,10 @@ Read before every task. If a request conflicts with this, stop and ask.
 - Promo ticket cap: voucher tickets + Gimme Box bonus tickets per draw never pass `promo_ticket_cap_pct`
   (default 5%), counted and checked only in `App\Services\PromoCap`, with the competition row locked
   (checkout, voucher redeem). Postal entries are never capped or counted. Players see a neutral notice, never the numbers.
+- Spend to unlock (owner, 29 Nov 2026; docs/free-entry.md): a free competition can have `min_spend_pence`, fixed at
+  publish. A player can claim only after spending that much in real money on paid ticket orders since it opened, counted
+  only by `App\Services\QualifyingSpend` (never bonus, refunds, £0 orders or top-ups) and checked in `FreeEntry::claim`
+  (`min_spend`). Postal entry never needs it. Never call one "free" on the site or in ads.
 - SMS marketing (owner, 29 Nov 2026): a player is texted only if they ticked SMS (its own unticked box at sign-up or in
   settings, dated). The only list is `App\Support\SmsAudience` (Admin → Players → Export SMS List): opted in, a UK
   mobile, 18+, not closed, on hold, self-excluded, on a break, admin or staff. Never pick players for marketing any
