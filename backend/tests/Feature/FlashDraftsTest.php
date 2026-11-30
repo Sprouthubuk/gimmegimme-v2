@@ -51,6 +51,8 @@ class FlashDraftsTest extends TestCase
 
     public function test_a_flash_draw_publishes_and_sells_its_bundle_from_the_wallet(): void
     {
+        // These drafts close at a fixed time (Sun 29 Nov 2026, 8pm): publish them as the morning of that day.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-29 09:00', 'Europe/London'));
         $this->artisan('gimme:flash-drafts')->assertSuccessful();
         $c = Competition::query()->where('slug', 'amazon-echo-dot-max')->firstOrFail();
         $c->update(['image' => '/media/test.webp']);
