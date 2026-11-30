@@ -306,6 +306,27 @@ class AdminTest extends TestCase
         $this->assertFalse($o->refresh()->needs_attention);
     }
 
+    public function test_the_orders_list_shows_what_each_order_entered(): void
+    {
+        $this->signInAdmin();
+        $u = $this->player();
+        $c = $this->competition('draw', ['title' => 'Win £200 Cash']);
+        $other = $this->competition('draw', ['title' => 'Win A Sweet Hamper']);
+        $o = Order::query()->create(['number' => 'GG-ENTRY001', 'user_id' => $u->id, 'order_type' => 'tickets', 'status' => 'paid', 'total_pence' => 245, 'card_pence' => 245]);
+        $o->lines()->create(['competition_id' => $c->id, 'quantity' => 7, 'paid_quantity' => 5, 'free_quantity' => 2, 'bundle_label' => 'Buy 5 Get 2', 'unit_pence' => 49, 'line_pence' => 245, 'tickets' => [11, 205, 318, 402, 517, 610, 799]]);
+        $d = Order::query()->create(['number' => 'GD-DEPOSIT1', 'user_id' => $u->id, 'order_type' => 'deposit', 'status' => 'paid', 'total_pence' => 500, 'card_pence' => 500]);
+
+        Livewire::test(ListOrders::class)->removeTableFilters()
+            ->assertCanSeeTableRecords([$o, $d])
+            ->assertSee('Win £200 Cash × 7 (2 free)')
+            ->assertSee('Wallet top-up')
+            ->filterTable('competition', $c->id)->assertCanSeeTableRecords([$o])->assertCanNotSeeTableRecords([$d])
+            ->filterTable('competition', $other->id)->assertCanNotSeeTableRecords([$o]);
+
+        Livewire::test(ListOrders::class)->removeTableFilters()
+            ->mountTableAction('entries', $o)->assertMountedActionModalSee(['11, 205, 318, 402, 517, 610, 799', '5 paid', '2 free with Buy 5 Get 2']);
+    }
+
     public function test_postal_entries_have_the_same_chance_and_the_same_checks(): void
     {
         $admin = $this->signInAdmin();
