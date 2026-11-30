@@ -6,6 +6,7 @@ import type { Me, SiteInfo } from "./lib/types";
 const FALLBACK_SITE: SiteInfo = {
   salesOpen: false,
   gimmeBox: null,
+  advent: null,
   referrals: null,
   minDepositPence: 500,
   minCardPence: 100,

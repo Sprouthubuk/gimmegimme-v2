@@ -101,6 +101,10 @@ Read before every task. If a request conflicts with this, stop and ask.
   publish. A player can claim only after spending that much in real money on paid ticket orders since it opened, counted
   only by `App\Services\QualifyingSpend` (never bonus, refunds, £0 orders or top-ups) and checked in `FreeEntry::claim`
   (`min_spend`). Postal entry never needs it. Never call one "free" on the site or in ads.
+- Advent Calendar (owner, 30 Nov 2026; docs/advent-calendar.md): off by default (`feature_advent`), 1–24 Dec UK days, one door a
+  day for signed-in players, the same set ticket credit behind each door for everyone (no chance, no purchase), paid only by
+  `App\Services\Advent::open` to bonus with an expiry once (reference `advent:{year}:{day}:{user}`), after `PlayCheck::block`.
+  Only today's door opens; a door's reward is locked once opened. Never make it random or tie it to a purchase.
 - SMS marketing (owner, 29 Nov 2026): a player is texted only if they ticked SMS (its own unticked box at sign-up or in
   settings, dated). The only list is `App\Support\SmsAudience` (Admin → Players → Export SMS List): opted in, a UK
   mobile, 18+, not closed, on hold, self-excluded, on a break, admin or staff. Never pick players for marketing any

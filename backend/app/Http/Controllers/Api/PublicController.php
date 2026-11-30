@@ -9,6 +9,7 @@ use App\Models\ContactMessage;
 use App\Models\Page;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Advent;
 use App\Services\Bundles;
 use App\Services\CompetitionState;
 use App\Services\DrawResults;
@@ -72,6 +73,7 @@ class PublicController extends Controller
                 'maxPence' => max(Settings::bounded('gimme_box_min_pence', 100, 100000), Settings::bounded('gimme_box_max_pence', 100, 100000)),
                 'bonusPct' => Settings::bounded('gimme_box_bonus_pct', 0, 100),
             ] : null,
+            'advent' => Advent::showing() ? ['today' => Advent::todaysDay()] : null,
             'referrals' => Settings::referralsOn() ? [
                 'rewardType' => Setting::get('referral_reward_type') === 'credit' ? 'credit' : 'tickets',
                 'rewardTickets' => Settings::bounded('referral_reward_tickets', 1, 1000),

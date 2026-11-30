@@ -53,6 +53,9 @@ class Setting extends Model
         'referral_voucher_days' => '30',
         'referral_clawback_days' => '14',
         'referral_flag_after' => '3',
+        // Advent Calendar (off until switched on; docs/advent-calendar.md)
+        'feature_advent' => '0',
+        'advent_credit_days' => '7',
     ];
 
     public static function get(string $key): ?string
