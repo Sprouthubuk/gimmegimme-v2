@@ -51,6 +51,31 @@ class MysteryHuntTest extends TestCase
         ])->assertSuccessful();
     }
 
+    public function test_the_great_sprout_hunt_is_created_as_a_draft_that_can_be_published(): void
+    {
+        $this->artisan('gimme:sprout-hunt-draft')->assertFailed();
+        $this->artisan('gimme:sprout-hunt-draft', ['--closes' => now('Europe/London')->addDays(20)->format('Y-m-d 20:00')])->assertSuccessful();
+        $this->artisan('gimme:sprout-hunt-draft', ['--closes' => now('Europe/London')->addDays(20)->format('Y-m-d 20:00')])
+            ->expectsOutputToContain('already exists')->assertSuccessful();
+
+        $c = Competition::query()->where('slug', 'great-sprout-hunt')->sole();
+        $this->assertNull($c->verity_ref, 'a draft: nothing on sale until an admin publishes');
+        $this->assertSame([50, 1200, 1200, 2, 2000], [$c->price_pence, $c->max_tickets, $c->max_per_person, $c->end_prize_count, $c->end_prize_value_pence]);
+        $this->assertSame('Lucky Sprout', $c->huntTheme->symbol_name);
+        $this->assertSame(12, (int) $c->prizes()->where('type', 'hunt_symbol')->sum('quantity'));
+        $this->assertSame(12, (int) $c->huntPrizes()->sum('quantity'), 'one hidden prize for every sprout');
+        $this->assertSame(26500, (int) $c->huntPrizes()->selectRaw('sum(value_pence * quantity) as t')->value('t'));
+        $this->assertSame(3000, (int) $c->prizes()->selectRaw('sum(value_pence * quantity) as t')->value('t'));
+        $names = $c->prizes()->pluck('name')->merge($c->huntPrizes()->pluck('name'))->push($c->end_prize_name);
+        $this->assertSame($names->count(), $names->unique()->count(), 'no two prizes with the same name');
+        $this->assertFalse($names->contains(fn ($n) => preg_match('/jackpot|bonus/i', $n)));
+
+        $this->assertSame(['Add a picture.'], app(Publishing::class)->problems($c), 'only the picture is left to add in the admin');
+        $c->update(['image' => '/media/test.webp']);
+        $published = app(Publishing::class)->publish($c, $this->admin());
+        $this->assertSame(12, Verity::hunt($published->verity_ref)->size);
+    }
+
     public function test_publishing_seals_the_map_and_a_find_is_a_claim_not_a_payment(): void
     {
         Notification::fake();
