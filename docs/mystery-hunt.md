@@ -1,7 +1,9 @@
 # Mystery Hunt
 
 A reusable, themeable instant-win format (owner, 26 Nov 2026). The first one is **The Christmas Bauble Hunt**
-(`php artisan gimme:bauble-hunt-draft --closes="YYYY-MM-DD HH:MM" --facebook=<group link>`).
+(`php artisan gimme:bauble-hunt-draft --closes="YYYY-MM-DD HH:MM" --facebook=<group link>`). The second is
+**The Great Sprout Hunt** (owner, 30 Nov 2026: 50p × 1,200, 12 Lucky Sprouts hiding £100 to £5 cash, 30 × £1 ticket credit,
+2 × £20 end prizes; `php artisan gimme:sprout-hunt-draft --closes="2026-12-20 20:00" --facebook=<group link>`).
 
 ## How it works
 
