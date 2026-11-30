@@ -278,6 +278,7 @@ route("GET", "/api/health", (req, res) => send(res, 200, { status: "ok", checks:
 route("GET", "/api/site", (req, res) => send(res, 200, { salesOpen: true, minDepositPence: 500, minCardPence: 100, minWithdrawalPence: 2000, maxTopUpPence: 50000, featuredSlug: "bush-bucks-jungle-trial", socials: { instagram: "https://instagram.com/gimmegimmeprizes", facebook: "https://facebook.com/groups/gimmegimmeprizes" }, supportEmail: "hello@gimmegimmeprizes.co.uk", metaPixelId: process.env.MOCK_PIXEL_ID ?? null,
   // Both features are on in the mock so the pages can be seen and tested; the real site starts with them off.
   gimmeBox: process.env.MOCK_FEATURES === "off" ? null : { available: true, chipsPence: [500, 1000, 2000, 5000], minPence: 500, maxPence: 10000, bonusPct: 10 },
+  advent: process.env.MOCK_FEATURES === "off" ? null : { today: ADVENT_TODAY },
   referrals: process.env.MOCK_FEATURES === "off" ? null : { rewardType: "tickets", rewardTickets: 10, rewardCreditPence: 200, minPurchasePence: 500 } }));
 route("GET", "/api/competitions", (req, res, { query }) => send(res, 200, { data: COMPS.filter((c) => !query.get("type") || c.type === query.get("type")) }));
 route("GET", "/api/competitions/:slug", (req, res, { params, user }) => { const c = bySlug.get(params.slug); return c ? send(res, 200, detail(c, user)) : fail(res, 404, "Not found"); });
@@ -453,6 +454,27 @@ route("POST", "/api/me/deposits", authed(async (req, res, { user }) => { const b
 route("POST", "/api/me/id-check", authed(async (req, res, { user }) => { for await (const _ of req); if (user.idCheck === "pending") return fail(res, 422, "We already have your documents and are checking them."); user.idCheck = "pending"; send(res, 201, { idCheck: "pending" }); }));
 route("POST", "/api/me/withdrawals", authed(async (req, res, { user }) => { const b = await readJson(req); if ((user.idCheck ?? "needed") !== "verified") return fail(res, 403, "We need to check your ID before your first withdrawal. Send your documents below."); const bad = {}; if (!/^[A-Za-z .'-]{2,70}$/.test(b.accountName ?? "")) bad.accountName = ["Use the name on the account, letters only."]; if (!/^\d{6}$/.test(String(b.sortCode ?? "").replace(/\D/g, ""))) bad.sortCode = ["A sort code is 6 numbers."]; if (!/^\d{8}$/.test(String(b.accountNumber ?? "").replace(/\D/g, ""))) bad.accountNumber = ["An account number is 8 numbers."]; if (Object.keys(bad).length) return fail(res, 422, "Please check the form.", bad); if (!(b.amountPence >= 2000) || b.amountPence > user.winnings) return fail(res, 422, "You can withdraw winnings from £20.", { amountPence: ["You can withdraw winnings from £20."] }); send(res, 201, { ok: true }); }));
 
+// Advent Calendar, like App\Services\Advent: the same set credit behind each door for everyone, today's door only, once.
+// The mock pretends it's 5 December (MOCK_ADVENT_DAY to change), so opened, missed, today and locked doors all show.
+const ADVENT = [["Ho Ho Ho!", 25], ["Sleigh It Again", 10], ["Tinsel Time", 10], ["Yule Love This", 20], ["Draw Night Treat", 50], ["Jingle All The Way", 10], ["Mince Pie Monday", 10], ["Elf Help", 20], ["Snow Joke", 10], ["Pudding Power", 25], ["Fairy Lights", 10], ["Twelve Days Of Gimme", 100], ["Sprout Surprise", 10], ["Cracker Jack", 20], ["Hot Chocolate", 10], ["Stocking Filler", 25], ["Frosty Friday Eve", 10], ["Gift Wrapped", 20], ["Big Draw Day", 50], ["Snowball Fight", 10], ["Shortest Day", 25], ["Nearly There", 10], ["Christmas Eve Eve", 20], ["Christmas Eve", 100]];
+const ADVENT_TODAY = Number(process.env.MOCK_ADVENT_DAY || 5);
+const adventFor = (user) => (user.advent ??= { 1: ADVENT[0][1], 3: ADVENT[2][1] });
+route("GET", "/api/me/advent", authed((req, res, { user }) => {
+  if (process.env.MOCK_FEATURES === "off") return fail(res, 404, "The Advent Calendar isn’t open.");
+  const opened = adventFor(user);
+  send(res, 200, { year: 2026, today: ADVENT_TODAY, canOpen: true, blockedReason: null, creditDays: 7, doors: ADVENT.map(([title], i) => {
+    const day = i + 1; const got = opened[day];
+    const state = got !== undefined ? "opened" : day === ADVENT_TODAY ? "today" : day < ADVENT_TODAY ? "missed" : "locked";
+    return { day, state, title: got !== undefined ? title : null, rewardPence: got ?? null, message: got !== undefined && day === 5 ? "Live draws tonight at 8pm!" : null };
+  }) });
+}));
+route("POST", "/api/me/advent/:day/open", authed((req, res, { user, params }) => {
+  const day = Number(params.day);
+  if (day !== ADVENT_TODAY) return fail(res, 422, day > ADVENT_TODAY ? `No peeking! That door opens on ${day} December.` : "That door has gone. Today’s door is the one to open.");
+  const opened = adventFor(user);
+  if (opened[day] === undefined) { opened[day] = ADVENT[day - 1][1]; user.bonus += opened[day]; }
+  send(res, 200, { day, title: ADVENT[day - 1][0], rewardPence: opened[day], message: day === 5 ? "Live draws tonight at 8pm!" : null, creditExpiresAt: iso(Date.now() + 7 * DAY) });
+}));
 route("GET", "/api/me/referrals", authed((req, res, { user }) => {
   user.referralCode ??= crypto.randomBytes(4).toString("hex").toUpperCase().replace(/[01IO]/g, "Z");
   const friends = [...users.values()].filter((x) => x.referredBy === user.email);

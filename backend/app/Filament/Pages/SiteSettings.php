@@ -4,11 +4,13 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\Money;
 use App\Models\AdminAction;
+use App\Models\MetaEvent;
 use App\Models\Setting;
+use App\Notifications\TestEmail;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -42,10 +44,10 @@ class SiteSettings extends Page
         'gimme_box_chips', 'gimme_box_min_pence', 'gimme_box_max_pence', 'gimme_box_bonus_pct', 'gimme_box_max_sold_pct', 'gimme_box_slow_boost_pct',
         'gimme_box_hold_minutes', 'gimme_box_share_of_sales_pct',
         'referral_reward_type', 'referral_reward_tickets', 'referral_reward_credit_pence', 'referral_min_purchase_pence', 'referral_monthly_cap',
-        'referral_voucher_days', 'referral_clawback_days', 'referral_flag_after', 'big_win_alert_pence', 'big_win_alert_emails'];
+        'referral_voucher_days', 'referral_clawback_days', 'referral_flag_after', 'big_win_alert_pence', 'big_win_alert_emails', 'advent_credit_days'];
 
     /** On/off switches: shown as toggles, saved as 1/0. Both start off. */
-    private const FLAGS = ['feature_gimme_box', 'feature_referrals'];
+    private const FLAGS = ['feature_gimme_box', 'feature_referrals', 'feature_advent'];
 
     public function mount(): void
     {
@@ -63,10 +65,10 @@ class SiteSettings extends Page
     public static function metaStatus(): string
     {
         $token = (string) config('services.meta.capi_token') !== '' ? 'Access token is set on the server.' : 'No access token on the server yet (META_CAPI_TOKEN in Forge), so nothing is sent.';
-        $day = \App\Models\MetaEvent::query()->where('updated_at', '>=', now()->subDay());
+        $day = MetaEvent::query()->where('updated_at', '>=', now()->subDay());
         $sent = (clone $day)->where('status', 'sent')->count();
         $failed = (clone $day)->where('status', 'failed')->count();
-        $last = \App\Models\MetaEvent::query()->where('status', 'failed')->latest('updated_at')->value('last_error');
+        $last = MetaEvent::query()->where('status', 'failed')->latest('updated_at')->value('last_error');
 
         return "Sales, top ups and sign-ups are also sent to Meta from the server, for visitors who accepted cookies. {$token} Last 24 hours: {$sent} sent, {$failed} failed".($last ? " (last error: {$last})" : '').'.';
     }
@@ -110,6 +112,10 @@ class SiteSettings extends Page
                     ->helperText('Draws selling slower than expected are this much more likely to be picked.'),
                 TextInput::make('gimme_box_share_of_sales_pct')->label('Report warning above (% of sales)')->integer()->minValue(1)->maxValue(100)->required()
                     ->helperText('The Gimme Box report flags a draw where boxes are more than this share of its tickets.'),
+            ]),
+            Section::make('Advent Calendar')->description('1–24 December: signed-in players open one door a day for the ticket credit you set on each door (Competitions → Advent Calendar). Off until you switch it on.')->columns(2)->collapsible()->components([
+                Toggle::make('feature_advent')->label('Advent Calendar on')->columnSpanFull(),
+                TextInput::make('advent_credit_days')->label('Door credit expires after (days)')->integer()->minValue(1)->maxValue(60)->required(),
             ]),
             Section::make('Refer A Friend')->description('Off until you switch it on. Load the draft terms first: php artisan gimme:legal-pages --drafts, then edit them in Pages.')->columns(3)->collapsible()->components([
                 Toggle::make('feature_referrals')->label('Refer a Friend on')->columnSpanFull(),
@@ -169,7 +175,7 @@ class SiteSettings extends Page
                 }
                 try {
                     // The real design (Gimme Gimme mail theme), sent now rather than queued, so a failure shows here.
-                    \Illuminate\Support\Facades\Notification::route('mail', $data['to'])->notifyNow(new \App\Notifications\TestEmail);
+                    \Illuminate\Support\Facades\Notification::route('mail', $data['to'])->notifyNow(new TestEmail);
                 } catch (\Throwable $e) {
                     AdminAction::record(auth()->user(), 'email.test_failed', null, null, ['mailer' => $mailer]);
                     Notification::make()->danger()->title('The email was not sent')->body(mb_substr($e->getMessage(), 0, 500))->persistent()->send();

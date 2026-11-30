@@ -4,6 +4,7 @@ import Header from "../components/Header.astro";
 import BottomNav from "../components/BottomNav.astro";
 import Footer from "../components/Footer.astro";
 import CookieBanner from "../components/CookieBanner.astro";
+import { AdventPopup } from "../islands/AdventCalendar";
 import { BRAND, ldJson, organisationLd, pageTitle, websiteLd } from "../lib/seo";
 interface Props {
   title: string;
@@ -41,6 +42,9 @@ const socials = Astro.locals.site?.socials;
 // Every page says who we are; pages add their own (breadcrumbs, FAQs).
 const ld = [organisationLd(origin, [socials?.instagram, socials?.facebook]), websiteLd(origin), ...jsonLd];
 const verification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION;
+// The Advent Calendar pops up once a day for a signed-in player, never while paying, signing in or on the calendar itself.
+const adventPopup = !bare && !!Astro.locals.me && !!Astro.locals.site?.advent?.today
+  && !/^\/(checkout|order\/|payment\/|live-draw\/|login|join|verify|reset-password|account\/advent)/.test(Astro.url.pathname);
 ---
 <!doctype html>
 <html lang="en-GB">
@@ -78,6 +82,7 @@ const verification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION;
     {bottomNav && !bare && <BottomNav active={active} />}
   </div>
   {!bare && <CookieBanner />}
+  {adventPopup && <AdventPopup client:idle />}
   <script>
     import { readBasket, onBasketChange } from "../lib/basket";
     import { remaining, endsIn } from "../lib/time";

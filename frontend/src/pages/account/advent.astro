@@ -1,0 +1,14 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import AccountShell from "../../components/AccountShell.astro";
+import { AdventCalendar } from "../../islands/AdventCalendar";
+import type { AdventCalendar as Calendar } from "../../lib/types";
+const { api, site } = Astro.locals;
+if (!site.advent) return Astro.rewrite("/404");
+const data = await api.get<Calendar>("/api/me/advent");
+---
+<Layout title="Advent Calendar" active="account" noindex>
+  <AccountShell active="advent" title="Advent Calendar" eyebrow="A Door A Day" glow="np">
+    <AdventCalendar client:load initial={data} bare />
+  </AccountShell>
+</Layout>

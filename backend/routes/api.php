@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\AdventController;
 use App\Http\Controllers\Api\ArchiveController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ConsentChoiceController;
@@ -73,6 +74,8 @@ Route::middleware('throttle:api')->group(function () {
         Route::get('orders/{number}', [OrderController::class, 'show']);
         Route::post('orders/{number}/return', [OrderController::class, 'return']);
         Route::post('orders/{number}/play', [OrderController::class, 'play']);
+        Route::get('me/advent', [AdventController::class, 'show']);
+        Route::post('me/advent/{day}/open', [AdventController::class, 'open'])->whereNumber('day')->middleware('throttle:money');
         Route::get('me/referrals', [ReferralController::class, 'mine']);
         Route::get('me/vouchers/{voucher}/draws', [ReferralController::class, 'draws']);
         Route::post('me/vouchers/{voucher}/redeem', [ReferralController::class, 'redeem'])->middleware('throttle:money');

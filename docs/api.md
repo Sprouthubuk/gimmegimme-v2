@@ -28,7 +28,7 @@ against it; the Laravel feature tests must cover the same behaviour.
 
 | Method | Path | Returns |
 | --- | --- | --- |
-| GET | `/api/site` | `SiteInfo` (cached 30s by Astro). `metaPixelId` is the Pixel ID set in the admin, or null; the site loads the Pixel only after the visitor accepts marketing cookies. `gimmeBox` and `referrals` are null while those features are off (both start off; see below) |
+| GET | `/api/site` | `SiteInfo` (cached 30s by Astro). `metaPixelId` is the Pixel ID set in the admin, or null; the site loads the Pixel only after the visitor accepts marketing cookies. `gimmeBox`, `referrals` and `advent` are null while those features are off (all start off; see below) |
 | GET | `/api/health` | `{ status: "ok"\|"failing", checks: { database, scheduler } }`, `200` or `503` (for an uptime monitor; scheduler = ran in the last 5 minutes) |
 | GET | `/api/competitions?type=instant\|draw` | `{ data: CompetitionSummary[] }` (live and sold out, featured first, then closing soonest). `opensAt` is when a scheduled competition opens; `soldPercent` is rounded down (100 only when sold out); `featuredBundle` is a live draw's Our Pick bundle or null. `maxTickets`, `ticketsSold`, `ticketsLeft` and `maxPerPerson` (null = no limit) are public (owner, 22 Nov 2026; shown on the competition page, not cards); never the promo cap |
 | GET | `/api/competitions/{slug}` | `CompetitionDetail`; `heldByMe` for the signed-in player; `bundles` = the bundles on sale now (only ones that still fit) |
@@ -212,6 +212,16 @@ winnings; never bonus, vouchers or postal entries) is at least `minPurchasePence
 from one IP or device), and the referrer's monthly cap (over it, only the friend is rewarded). A
 refund within `referral_clawback_days` takes back unused rewards. `/r/{code}` on the site sets a
 30-day first-party cookie and goes to `/join?ref={code}`.
+
+## Advent Calendar
+
+Off unless an admin switches it on (docs/advent-calendar.md). While it's on and it's December (UK time), `site.advent` is
+`{ today }`: the door that opens today, `null` after the 24th. Otherwise `site.advent` is null and these answer `404` (`advent_off`).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/me/advent` | `AdventCalendar`: `{ year, today, canOpen, blockedReason, creditDays, doors: { day, state: "today"\|"opened"\|"missed"\|"locked", title, rewardPence, message }[] }`. `title`, `rewardPence` and `message` are null until this player has opened the door. `canOpen` is false (with the play check's message) for staff, under-18s, unconfirmed emails, self-exclusion, breaks, holds and closed accounts |
+| POST | `/api/me/advent/{day}/open` | Today's door only: `AdventOpened` `{ day, title, rewardPence, message, creditExpiresAt }`, the credit paid to the bonus balance once (opening again answers the same and pays nothing). `422` `not_today` for any other door; `403` with the play check's code |
 
 ## Account (signed in)
 
