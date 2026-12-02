@@ -13,7 +13,8 @@ browser for it, so the cookie banner is unchanged.
 2. **Joiners are subscribed.** A player in `EmailAudience` not yet sent is added to the list with the date they agreed
    (`historical_import`, so Klaviyo doesn't send its own confirmation email), first name on the profile. Up to 300 a minute.
 3. **Paid ticket orders** of subscribed players go as a `Placed Order` event, once each (`unique_id` = order number),
-   value in GBP = real money only (total less bonus credit), with the competitions and ticket counts.
+   value in GBP = real money only (total less bonus credit), with the competitions and ticket counts. A refused
+   order is tried every minute five times, then hourly.
 
 Only changes are sent (`klaviyo_profiles`, `klaviyo_orders`), so a player who unsubscribes from a Klaviyo email is
 not subscribed again unless they tick the box on the site again. Only email, first name and order details leave the

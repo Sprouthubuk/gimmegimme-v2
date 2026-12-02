@@ -149,6 +149,23 @@ class KlaviyoSyncTest extends TestCase
         $this->assertSame(1, DB::table('klaviyo_profiles')->where('subscribed', true)->count());
     }
 
+    public function test_a_refused_order_keeps_trying_hourly_after_five_minutes(): void
+    {
+        $this->refuse = true;
+        $alice = $this->emailable('Alice');
+        DB::table('klaviyo_profiles')->insert(['user_id' => $alice->id, 'email' => 'alice@example.com', 'subscribed' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $this->paidOrder($alice, 'GG-K9', 500);
+        foreach (range(1, 6) as $i) {
+            $this->artisan('gimme:klaviyo-sync');
+        }
+        $this->assertSame(5, (int) DB::table('klaviyo_orders')->value('attempts')); // stops every minute after five
+
+        $this->refuse = false; // the key is fixed
+        $this->travel(61)->minutes();
+        $this->artisan('gimme:klaviyo-sync');
+        $this->assertSame('sent', DB::table('klaviyo_orders')->value('status'));
+    }
+
     public function test_it_runs_every_minute(): void
     {
         $this->artisan('schedule:list')->expectsOutputToContain('gimme:klaviyo-sync');
