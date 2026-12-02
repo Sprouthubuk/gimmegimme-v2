@@ -41,6 +41,13 @@ return [
         'graph_version' => env('META_GRAPH_VERSION', 'v25.0'),
     ],
 
+    // Klaviyo (docs/klaviyo.md). The private API key is only ever in the server's environment, never in the admin or the code.
+    'klaviyo' => [
+        'private_key' => env('KLAVIYO_PRIVATE_KEY'),
+        'list_id' => env('KLAVIYO_LIST_ID'),
+        'revision' => env('KLAVIYO_API_REVISION', '2025-01-15'),
+    ],
+
     'cashflows' => [
         'driver' => env('CASHFLOWS_DRIVER', 'cashflows'), // 'fake' only for tests and local development
         'base_url' => env('CASHFLOWS_BASE_URL', env('CASHFLOWS_ENV') === 'production' ? 'https://gateway.cashflows.com' : 'https://gateway-int.cashflows.com'),
