@@ -109,6 +109,9 @@ Read before every task. If a request conflicts with this, stop and ask.
   settings, dated). The only list is `App\Support\SmsAudience` (Admin → Players → Export SMS List): opted in, a UK
   mobile, 18+, not closed, on hold, self-excluded, on a break, admin or staff. Never pick players for marketing any
   other way. The export holds first name, mobile and consent date only, and logs counts only.
+- Email marketing lists (owner, 2 Dec 2026): the only list is `App\Support\EmailAudience` (Admin → Players → Export Email
+  List): ticked email marketing, email confirmed, 18+, not closed, on hold, self-excluded, on a break, admin or staff. The export
+  holds first name, email and consent date only, and logs counts only.
 - A UK mobile is required at sign-up and can be changed but not removed in settings; every number goes through
   `App\Support\UkMobile` and is stored as `+447…` (the mock API mirrors it).
 - Never invent winners, reviews or trust figures. Free postal route always visible.
