@@ -112,6 +112,10 @@ Read before every task. If a request conflicts with this, stop and ask.
 - Email marketing lists (owner, 2 Dec 2026): the only list is `App\Support\EmailAudience` (Admin → Players → Export Email
   List): ticked email marketing, email confirmed, 18+, not closed, on hold, self-excluded, on a break, admin or staff. The export
   holds first name, email and consent date only, and logs counts only.
+- Klaviyo (owner, 2 Dec 2026; docs/klaviyo.md): `gimme:klaviyo-sync` (`App\Tracking\Klaviyo`, every minute) is the only thing
+  that talks to Klaviyo. It subscribes only `EmailAudience`, unsubscribes anyone who leaves it at once, and sends paid ticket
+  orders as "Placed Order" once (real money only, never bonus). Email and first name only; key in `KLAVIYO_PRIVATE_KEY` only,
+  never logged. Apart from the first list upload (2 Dec), never add players to a Klaviyo list any other way.
 - A UK mobile is required at sign-up and can be changed but not removed in settings; every number goes through
   `App\Support\UkMobile` and is stored as `+447…` (the mock API mirrors it).
 - Never invent winners, reviews or trust figures. Free postal route always visible.
