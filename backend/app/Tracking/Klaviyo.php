@@ -150,7 +150,10 @@ final class Klaviyo
             ->each(fn ($id) => DB::table('klaviyo_orders')->insertOrIgnore(['order_id' => $id, 'status' => 'ready', 'created_at' => now(), 'updated_at' => now()]));
 
         $n = 0;
-        $due = DB::table('klaviyo_orders')->whereIn('status', ['ready', 'failed'])->where('attempts', '<', self::MAX_ATTEMPTS)->orderBy('order_id')->limit(200)->pluck('order_id');
+        // Every minute for the first few tries, then hourly, so fixing the key in Forge lets every order through.
+        $due = DB::table('klaviyo_orders')->whereIn('status', ['ready', 'failed'])
+            ->where(fn ($q) => $q->where('attempts', '<', self::MAX_ATTEMPTS)->orWhere('updated_at', '<=', now()->subHour()))
+            ->orderBy('order_id')->limit(200)->pluck('order_id');
         foreach (Order::query()->whereIn('id', $due)->with(['user:id,email,first_name', 'lines.competition:id,title,slug'])->get() as $o) {
             // Real money only: what was paid minus any bonus credit used.
             $real = max(0, (int) $o->total_pence - (int) $o->paid_bonus_pence);
