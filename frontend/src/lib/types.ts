@@ -163,6 +163,8 @@ export interface SiteInfo {
   supportEmail: string | null;
   /** Meta Pixel ID from the admin; null when none is set (then nothing from Meta ever loads). */
   metaPixelId: string | null;
+  /** Google Analytics 4 Measurement ID (G-…) set in the admin, or null. Loaded only after the visitor accepts cookies. */
+  ga4Id: string | null;
   /** Gimme Box (lucky dip): null while the feature is off. `available` is false when fewer than two draws can go in. */
   gimmeBox: { available: boolean; chipsPence: Pence[]; minPence: Pence; maxPence: Pence; bonusPct: number } | null;
   /** Advent Calendar: null while the feature is off or outside December; `today` is the door that opens today (null after the 24th). */

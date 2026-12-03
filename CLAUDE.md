@@ -158,8 +158,11 @@ Read before every task. If a request conflicts with this, stop and ask.
 - Astro drops a space between `{expr}` and a following tag inside `<>…</>`: write `{expr}{" "}<span>`.
 - Standalone small links get `class="tap"` (40px tap height).
 - Title Case for every title. Mobile first (44px taps, 16px inputs, no sideways scroll at 320px).
-- Nothing third-party loads before a cookie choice. The only one is the Meta Pixel (`src/lib/consent.ts`, ID set in
-  Admin → Settings), loaded after "Accept" in the cookie banner; its addresses are the only extra ones in the CSP.
+- Nothing third-party loads before a cookie choice. The only ones are the Meta Pixel and Google Analytics 4 (owner,
+  3 Dec 2026), both in `src/lib/consent.ts`, each only with its ID set in Admin → Settings (`meta_pixel_id`,
+  `ga4_measurement_id`), loaded after "Accept" in the cookie banner; their addresses are the only extra ones in the CSP.
+  GA gets GA4's own event names (`sign_up`, `add_to_cart`, `begin_checkout`, `purchase` with the order number as
+  `transaction_id`, real money only), never a name, email or phone, with Google's ad features denied; Reject removes `_ga` cookies.
   The banner (`src/components/CookieBanner.astro`, 27 Nov 2026) is in the page from the first paint until a choice, one
   sentence, Reject and Accept identical (same size and style, nothing pre-selected), always above the bottom menu and buy
   bar. Choices are counted as daily totals only (`POST /api/consent-choice`, `App\Support\ConsentChoices`, stateless:

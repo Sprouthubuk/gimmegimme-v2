@@ -117,3 +117,78 @@ describe("marketing cookies and the Meta Pixel", () => {
     expect(metaScripts()).toHaveLength(0);
   });
 });
+
+/** Google Analytics 4 (owner, 3 Dec 2026): the same consent rules as the Pixel, and GA4's own event names. */
+describe("Google Analytics", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    localStorage.clear();
+    document.head.innerHTML = "";
+    document.body.innerHTML = "";
+    document.cookie.split("; ").forEach((c) => (document.cookie = `${c.split("=")[0]}=; Max-Age=0; Path=/`));
+    delete window.fbq;
+    delete window._fbq;
+    delete window.gtag;
+    delete window.dataLayer;
+  });
+  const gaScripts = () => [...document.querySelectorAll("script")].filter((s) => s.src.includes("googletagmanager"));
+  const events = () => (window.dataLayer ?? []).map((a) => [...(a as IArguments)]).filter((a) => a[0] === "event");
+  const withBanner = (ga: string, pixel?: string) => {
+    document.body.innerHTML = `<div id="cookie-banner" data-ga="${ga}" ${pixel ? `data-pixel="${pixel}"` : ""}></div>`;
+  };
+
+  it("loads nothing before a choice, after Reject, or with a made-up ID; once after Accept", async () => {
+    const c = await import("../../src/lib/consent");
+    c.startGa("G-L2PMHF5MF5");
+    expect(gaScripts()).toHaveLength(0);
+    c.saveConsent("rejected");
+    c.startGa("G-L2PMHF5MF5");
+    expect(gaScripts()).toHaveLength(0);
+    c.saveConsent("accepted");
+    c.startGa('G-1"><script>');
+    expect(gaScripts()).toHaveLength(0);
+    c.startGa("G-L2PMHF5MF5");
+    c.startGa("G-L2PMHF5MF5");
+    expect(gaScripts()).toHaveLength(1);
+    expect(gaScripts()[0].src).toBe("https://www.googletagmanager.com/gtag/js?id=G-L2PMHF5MF5");
+    const cmds = (window.dataLayer ?? []).map((a) => (a as IArguments)[0]);
+    expect(cmds).toEqual(["consent", "js", "config"]);
+  });
+
+  it("sends a purchase once, as GA4's purchase with the order number and real money only; sign up and checkout too", async () => {
+    withBanner("G-L2PMHF5MF5");
+    const c = await import("../../src/lib/consent");
+    c.saveConsent("accepted");
+    c.trackPurchaseOnce("GG-ABCD9999", 1050, [{ slug: "cash-bang", quantity: 15 }]);
+    c.trackPurchaseOnce("GG-ABCD9999", 1050, [{ slug: "cash-bang", quantity: 15 }]);
+    c.trackPurchaseOnce("GG-FREE0001", 0);
+    c.track("CompleteRegistration", {}, "reg-42");
+    c.trackInitiateCheckout(500, [{ slug: "cash-bang", quantity: 5 }]);
+    c.trackCustom("AdventDoorOpened", { day: 3 });
+    expect(events()).toEqual([
+      ["event", "purchase", { value: 10.5, currency: "GBP", transaction_id: "GG-ABCD9999", items: [{ item_id: "cash-bang", item_name: "cash-bang", quantity: 15 }] }],
+      ["event", "sign_up", { method: "email" }],
+      ["event", "begin_checkout", { value: 5, currency: "GBP", items: [{ item_id: "cash-bang", item_name: "cash-bang", quantity: 5 }] }],
+      ["event", "advent_door_opened", { day: 3 }],
+    ]);
+  });
+
+  it("sends nothing to Google without consent, even with an ID on the page", async () => {
+    withBanner("G-L2PMHF5MF5", "123456789012345");
+    const c = await import("../../src/lib/consent");
+    c.trackPurchaseOnce("GG-ABCD1111", 500);
+    c.track("CompleteRegistration");
+    expect(window.gtag).toBeUndefined();
+    expect(gaScripts()).toHaveLength(0);
+  });
+
+  it("Reject removes Google's cookies", async () => {
+    document.cookie = "_ga=GA1.1.1.1; Path=/";
+    document.cookie = "_ga_L2PMHF5MF5=GS1.1; Path=/";
+    document.cookie = "other=1; Path=/";
+    const c = await import("../../src/lib/consent");
+    c.saveConsent("rejected");
+    expect(document.cookie).not.toContain("_ga");
+    expect(document.cookie).toContain("other=1");
+  });
+});
