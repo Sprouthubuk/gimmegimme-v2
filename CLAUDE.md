@@ -116,6 +116,8 @@ Read before every task. If a request conflicts with this, stop and ask.
   that talks to Klaviyo. It subscribes only `EmailAudience`, unsubscribes anyone who leaves it at once, and sends paid ticket
   orders as "Placed Order" once (real money only, never bonus). Email and first name only; key in `KLAVIYO_PRIVATE_KEY` only,
   never logged. Apart from the first list upload (2 Dec), never add players to a Klaviyo list any other way.
+  No Klaviyo script or sign-up form on the site: visitors are invited to join by the site's own popup
+  (`src/components/JoinPopup.astro`, signed-out only, after the cookie choice, once per 14 days; `tests/visual/join-popup.test.ts`).
 - A UK mobile is required at sign-up and can be changed but not removed in settings; every number goes through
   `App\Support\UkMobile` and is stored as `+447…` (the mock API mirrors it).
 - Never invent winners, reviews or trust figures. Free postal route always visible.
