@@ -65,6 +65,7 @@ class PublicController extends Controller
             'socials' => ['instagram' => Setting::get('instagram_url'), 'facebook' => Setting::get('facebook_url')],
             'supportEmail' => Setting::get('support_email'),
             'metaPixelId' => preg_match('/^\d{10,20}$/', (string) Setting::get('meta_pixel_id')) ? Setting::get('meta_pixel_id') : null,
+            'ga4Id' => preg_match('/^G-[A-Z0-9]{4,16}$/', (string) Setting::get('ga4_measurement_id')) ? Setting::get('ga4_measurement_id') : null,
             // Switched-off features are null, so nothing of them shows anywhere.
             'gimmeBox' => Settings::gimmeBoxOn() ? [
                 'available' => Cache::remember('gimme-box:available', 30, fn () => app(GimmeBoxPacker::class)->available()),

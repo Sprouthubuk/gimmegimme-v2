@@ -12,7 +12,7 @@ let site: Site;
 let browser: PW;
 let comp = "";
 beforeAll(async () => {
-  site = await startSite("laravel", { pixel: "977064968058757" });
+  site = await startSite("laravel", { pixel: "977064968058757", ga: "G-TEST12345" });
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] });
   fs.mkdirSync(OUT, { recursive: true });
   const list = await (await fetch(`${site.origin}/api/competitions`, { headers: { Accept: "application/json" } })).json();
@@ -30,7 +30,8 @@ async function open(width: number, height: number) {
   const page = await ctx.newPage();
   const meta: string[] = [];
   const errs: string[] = [];
-  page.on("request", (r) => { if (/facebook\.(net|com)/.test(r.url())) meta.push(r.url()); });
+  // Meta and Google both: nothing from either before a choice (Google Analytics added 3 Dec 2026).
+  page.on("request", (r) => { if (/facebook\.(net|com)|googletagmanager\.com|google-analytics\.com|analytics\.google\.com/.test(r.url())) meta.push(r.url()); });
   page.on("pageerror", (e) => errs.push(e.message));
   // Ad tracking on the end, as a visitor from an ad arrives.
   await page.goto(`${site.origin}/competitions/${comp}?utm_source=facebook&utm_medium=paid&fbclid=test123`, { waitUntil: "load" });
@@ -114,6 +115,8 @@ describe("cookie banner on a phone", () => {
     await expect(a.page.locator("#cookie-banner").isVisible()).resolves.toBe(false);
     await a.page.waitForTimeout(500);
     expect(a.meta.some((u) => u.includes("connect.facebook.net"))).toBe(true);
+    expect(a.meta.some((u) => u.includes("googletagmanager.com/gtag/js?id=G-TEST12345"))).toBe(true);
+    expect(await a.page.locator("#cookie-banner .ck-t").innerText()).toContain("Meta's and Google's");
     await a.page.screenshot({ path: path.join(OUT, "390-after-accept.png") });
     await a.ctx.close();
 

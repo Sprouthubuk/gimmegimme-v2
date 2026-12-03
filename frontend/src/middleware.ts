@@ -16,25 +16,26 @@ const FALLBACK_SITE: SiteInfo = {
   socials: { instagram: null, facebook: null },
   supportEmail: null,
   metaPixelId: null,
+  ga4Id: null,
 };
 
 let siteCache: { at: number; value: SiteInfo } | null = null;
 
 /**
  * What a page may load: the site itself (pictures may also be data:/blob: for the games), plus Meta's
- * Pixel, which src/lib/consent.ts loads only after the visitor accepts marketing cookies and only when a
- * Pixel ID is set in the admin. Add any other address here only alongside its consent check.
+ * Pixel and Google Analytics, which src/lib/consent.ts loads only after the visitor accepts the cookie banner and
+ * only when its ID is set in the admin. Add any other address here only alongside its consent check.
  * Inline scripts stay allowed because Astro's island loader is inline; the gain is that no outside script,
  * frame, plugin, <base> or form target can be injected. Not sent by the dev server (Vite needs websockets).
  */
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://connect.facebook.net",
+  "script-src 'self' 'unsafe-inline' https://connect.facebook.net https://www.googletagmanager.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://www.facebook.com",
+  "img-src 'self' data: blob: https://www.facebook.com https://*.google-analytics.com https://www.googletagmanager.com",
   "font-src 'self' data:",
   "media-src 'self' data: blob:",
-  "connect-src 'self' https://www.facebook.com https://connect.facebook.net",
+  "connect-src 'self' https://www.facebook.com https://connect.facebook.net https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

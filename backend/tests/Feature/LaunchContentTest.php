@@ -68,4 +68,15 @@ class LaunchContentTest extends TestCase
         Cache::flush();
         $this->getJson('/api/site')->assertJsonPath('metaPixelId', '123456789012345');
     }
+
+    public function test_the_google_analytics_id_reaches_the_site_only_when_it_is_a_real_id(): void
+    {
+        $this->getJson('/api/site')->assertOk()->assertJsonPath('ga4Id', null);
+        Setting::put('ga4_measurement_id', 'G-1"><script>');
+        Cache::flush();
+        $this->getJson('/api/site')->assertJsonPath('ga4Id', null);
+        Setting::put('ga4_measurement_id', 'G-L2PMHF5MF5');
+        Cache::flush();
+        $this->getJson('/api/site')->assertJsonPath('ga4Id', 'G-L2PMHF5MF5');
+    }
 }
