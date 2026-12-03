@@ -34,3 +34,10 @@ Without both, the job does nothing.
 - Account currency GBP. Sending domain `mail.gimmegimmeprizes.co.uk` (DNS at Hostinger), from hello@gimmegimmeprizes.co.uk.
 - Templates `GG · …`: 18+, postal entry, Safer Play and Terms in the footer, plus unsubscribe and the company address.
 - Campaigns are sent only to "Email List", and are scheduled only after the owner has checked them.
+
+## Sign-ups from visitors
+
+Klaviyo's own popup isn't used: it needs Klaviyo's script on the site and would add people to the list without the
+site's 18+ and self-exclusion checks. The site's own popup (`JoinPopup.astro`) invites signed-out visitors to join
+instead; whoever ticks email marketing at sign-up reaches the list through the sync, and the welcome series
+("Gimme Gimme Prizes | Email Welcome Series", triggered by joining Email List) follows.

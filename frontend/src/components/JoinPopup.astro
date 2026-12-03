@@ -1,0 +1,82 @@
+---
+// Invites a signed-out visitor to join (owner, 3 Dec 2026), the site's own sign-up popup instead of Klaviyo's:
+// no third-party script, and anyone who joins goes through the site's 18+, email and safer-play checks. Email
+// marketing only follows if they tick its box at sign-up, then reaches Klaviyo through `gimme:klaviyo-sync`.
+// Once every 14 days, after the cookie choice, never while buying, signing in or on a legal page.
+const advent = !!Astro.locals.site?.advent?.today;
+const here = Astro.url.pathname + Astro.url.search;
+const joinHref = `/join?next=${encodeURIComponent(here)}`;
+---
+<div class="jp" id="join-popup" role="dialog" aria-modal="true" aria-labelledby="jp-title" hidden>
+  <div class="jp-card">
+    <button type="button" class="jp-x" aria-label="Close" data-jp-close>×</button>
+    <div class="eyebrow jp-eye">Join Gimme Gimme</div>
+    {advent ? (
+      <>
+        <h2 id="jp-title" class="d jp-title">Open A Door Every Day Until Christmas</h2>
+        <p class="p">Sign in each day for Gimme's Advent Calendar: ticket credit behind every door, the same for everyone. Tick the box for competition news by email while you're there.</p>
+      </>
+    ) : (
+      <>
+        <h2 id="jp-title" class="d jp-title">Never Miss A Draw</h2>
+        <p class="p">Create your account in a minute and tick the box for new competitions, draw nights and results by email.</p>
+      </>
+    )}
+    <div class="jp-b">
+      <a class="btn btn-y" href={joinHref} data-jp-join>Join Now</a>
+      <button type="button" class="btn btn-o" data-jp-close>Maybe Later</button>
+    </div>
+    <p class="jp-small">18+ UK only. Joining doesn't enter you into a competition. Already a member? <a class="tap" href={`/login?next=${encodeURIComponent(here)}`}>Log in</a></p>
+  </div>
+</div>
+<script>
+  const KEY = "gg_join_popup";
+  const GAP = 14 * 24 * 3600 * 1000;
+  const pop = document.getElementById("join-popup");
+  const seenRecently = () => {
+    try { return Date.now() - Number(localStorage.getItem(KEY) ?? 0) < GAP; } catch { return false; }
+  };
+  const remember = () => { try { localStorage.setItem(KEY, String(Date.now())); } catch { /* storage off: fine */ } };
+  if (pop && !seenRecently()) {
+    let last: Element | null = null;
+    const close = () => {
+      remember();
+      pop.hidden = true;
+      document.documentElement.style.overflow = "";
+      document.removeEventListener("keydown", onKey);
+      (last as HTMLElement | null)?.focus?.();
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    const show = () => {
+      // Never over the cookie banner, another dialog (the advent calendar) or a visitor who has already moved on.
+      const banner = document.getElementById("cookie-banner");
+      if ((banner && !banner.hidden) || document.querySelector(".adv-pop, .adv-reveal, [aria-modal='true']:not(#join-popup):not([hidden])")) {
+        setTimeout(show, 2000);
+        return;
+      }
+      if (seenRecently()) return;
+      last = document.activeElement;
+      pop.hidden = false;
+      document.documentElement.style.overflow = "hidden";
+      document.addEventListener("keydown", onKey);
+      pop.querySelector<HTMLElement>("[data-jp-join]")?.focus();
+    };
+    pop.querySelectorAll("[data-jp-close]").forEach((b) => b.addEventListener("click", close));
+    pop.addEventListener("click", (e) => { if (e.target === pop) close(); });
+    pop.querySelector("[data-jp-join]")?.addEventListener("click", remember);
+    setTimeout(show, 12000);
+  }
+</script>
+<style>
+  .jp { font-family: Nunito, system-ui, sans-serif; position: fixed; inset: 0; z-index: 65; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(7, 5, 11, 0.78); }
+  .jp[hidden] { display: none; }
+  .jp-card { box-sizing: border-box; position: relative; width: 100%; max-width: 420px; padding: 26px 20px 18px; border-radius: 22px; background: #0e0914; border: 1px solid rgba(255, 45, 170, 0.55); box-shadow: 0 0 40px rgba(255, 45, 170, 0.22), 0 18px 40px rgba(0, 0, 0, 0.55); text-align: center; }
+  .jp-eye { color: #ff5cc0; margin-bottom: 8px; }
+  .jp-title { margin: 0 0 10px; font-size: 28px; line-height: 1.1; color: #fff; }
+  .jp-b { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+  .jp-b .btn { width: 100%; box-sizing: border-box; }
+  .jp-small { margin: 14px 0 0; font-size: 13px; line-height: 1.5; font-weight: 600; color: #8e84a0; }
+  .jp-small a { color: #22e6ff; }
+  .jp-x { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
+  .jp-x:focus-visible, .jp-b .btn:focus-visible { outline: 3px solid #ff5cc0; outline-offset: 2px; }
+</style>
