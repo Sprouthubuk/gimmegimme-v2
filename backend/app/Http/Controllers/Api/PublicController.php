@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\CompetitionPresenter;
+use App\Models\ArchiveWinner;
 use App\Models\Competition;
 use App\Models\ContactMessage;
 use App\Models\Page;
@@ -18,6 +19,7 @@ use App\Services\Fulfilment;
 use App\Services\GimmeBoxPacker;
 use App\Services\QualifyingSpend;
 use App\Services\Settings;
+use App\Support\PictureSizes;
 use App\Support\PresenterKey;
 use App\Support\PrizeNames;
 use App\Support\PublicCache;
@@ -152,6 +154,52 @@ class PublicController extends Controller
         $limit = max(1, min(48, (int) $r->query('limit', 24)));
 
         return response()->json(['data' => WinnerPhoto::query()->shown()->limit($limit)->get()->map(fn (WinnerPhoto $p) => WinnerPhotos::present($p))->values()]);
+    }
+
+    /**
+     * Every winner as a card (owner, 4 Dec 2026; docs/winner-photos.md): each published draw winner and each old-site
+     * draw winner, plus any other win that has a winner photo, newest first. `photo` is the winner's photo (with their
+     * consent) or null, and the site shows the Gimme Gimme winner graphic instead.
+     */
+    public function winnerWall(Request $r): JsonResponse
+    {
+        $limit = max(1, min(100, (int) $r->query('limit', 60)));
+        $photos = WinnerPhoto::query()->shown()->get()->keyBy(fn (WinnerPhoto $p) => $p->source.':'.$p->source_id);
+        $held = DrawResults::heldRefs();
+        $pictured = $photos->filter(fn ($p) => $p->source === 'verity')->pluck('source_id')->map(fn ($id) => (int) $id)->all();
+        $verity = Winner::query()->where('status', 'active')
+            ->where(fn ($q) => $q->where(fn ($m) => $m->where('type', 'main')->whereHas('competition', fn ($c) => $c->whereNotIn('ref', $held)))
+                ->orWhere(fn ($i) => $i->where('type', '!=', 'main')->whereIn('id', $pictured ?: [0])))
+            ->with(['competition', 'entry'])->orderByDesc('id')->limit($limit)->get();
+        $hosts = Competition::query()->published()->get(['verity_ref', 'title', 'slug'])->keyBy('verity_ref');
+        $names = $this->names($verity->pluck('owner_ref'));
+        $cards = $verity->map(function (Winner $w) use ($photos, $hosts, $names) {
+            $p = $photos->get('verity:'.$w->id);
+            $host = $hosts->get($w->competition->ref);
+
+            return $this->card('verity-'.$w->id, $w->type === 'main' ? 'draw' : 'instant', $p, $names[$w->owner_ref] ?? 'Postal entrant', null,
+                PrizeNames::forWinner($w), $host?->title ?? $w->competition->title, $host ? '/competitions/'.$host->slug : null,
+                $w->type === 'main' && $w->entry ? (int) $w->entry->number : null, $w->created_at, $w->type === 'main' ? '/verify/'.$w->competition->ref : null);
+        });
+        $archivePictured = $photos->filter(fn ($p) => $p->source === 'archive')->pluck('source_id')->all();
+        $old = ArchiveWinner::query()->with('competition')
+            ->where(fn ($q) => $q->where('kind', 'main')->orWhereIn('id', $archivePictured ?: [0]))
+            ->orderByDesc('won_at')->orderByDesc('id')->limit($limit)->get();
+        $cards = $cards->concat($old->map(fn (ArchiveWinner $w) => $this->card('archive-'.$w->id, 'previous', $photos->get('archive:'.$w->id), $w->name, $w->town,
+            $w->prize_name, (string) $w->competition?->title, $w->competition ? '/previous/'.$w->competition->slug : null, $w->ticket_number, $w->won_at, null)));
+
+        return response()->json(['data' => $cards->sortByDesc(fn ($c) => $c['at'] ?? '')->take($limit)->values()]);
+    }
+
+    private function card(string $id, string $kind, ?WinnerPhoto $p, string $name, ?string $town, string $prize, string $competition, ?string $url,
+        ?int $ticket, $at, ?string $verify): array
+    {
+        return [
+            'id' => $id, 'kind' => $kind, 'name' => $p?->display_name ?? $name, 'town' => $p?->town ?? $town, 'caption' => $p?->caption,
+            'prizeName' => $p?->prize_name ?? $prize, 'competitionTitle' => $competition, 'competitionUrl' => $url, 'ticketNumber' => $ticket,
+            'at' => $at?->toIso8601ZuluString(), 'verifyUrl' => $verify,
+            'photo' => $p ? [...PictureSizes::fields($p->image, '/storage/'.$p->image), 'width' => (int) $p->width, 'height' => (int) $p->height] : null,
+        ];
     }
 
     public function drawWinners(): JsonResponse

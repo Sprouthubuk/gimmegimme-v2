@@ -154,4 +154,38 @@ class WinnerPhotosTest extends TestCase
         $this->assertArrayNotHasKey('consent_note', $rows[0]);
         $this->assertArrayNotHasKey('userId', $rows[0]);
     }
+
+    public function test_the_winners_wall_shows_every_draw_winner_with_their_photo_or_none_and_instant_wins_only_with_a_photo(): void
+    {
+        [$u, $instant] = $this->aWin();
+        $c = $this->competition('draw', ['title' => 'Win £500 Cash', 'slug' => 'cash-500', 'closes_at' => now()->addMinutes(30), 'max_tickets' => 100, 'max_per_person' => 100,
+            'price_pence' => 10, 'end_prize_name' => '£500 Cash', 'end_prize_value_pence' => 50000, 'end_prize_count' => 1, 'end_prize_type' => 'site_credit']);
+        $d = $this->player(['first_name' => 'Dan', 'last_name' => 'Jones']);
+        $this->topUp($d, 1000);
+        $this->actingAs($d)->postJson('/api/checkout', ['lines' => [['competitionId' => $c->id, 'quantity' => 5]], 'payWith' => 'wallet', 'useWallet' => true,
+            'requestId' => (string) Str::uuid()])->assertCreated();
+        \Illuminate\Support\Carbon::setTestNow(now()->addMinutes(31));
+        Verity::close($c->verity_ref);
+        \Illuminate\Support\Carbon::setTestNow(now()->addMinutes(5));
+        Verity::draw($c->verity_ref);
+        $main = Winner::query()->where('type', 'main')->sole();
+        $old = ArchiveCompetition::query()->create(['legacy_id' => 'old-1', 'slug' => 'old-cash', 'title' => 'Old £250 Cash', 'kind' => 'draw', 'price_pence' => 99]);
+        $old->winners()->create(['legacy_id' => 'old-w1', 'kind' => 'main', 'name' => 'Abbie F.', 'town' => 'Barrow', 'prize_name' => '£250 Cash', 'value_pence' => 25000, 'won_at' => now()->subYear()]);
+
+        $wall = fn () => collect($this->getJson('/api/winners/wall')->assertOk()->json('data'))->keyBy('id');
+        $this->assertSame(['archive-1'], $wall()->keys()->all()); // the held draw and the photo-less instant win are left out
+
+        app(DrawResults::class)->publish($c->refresh(), $this->admin(), 'admin');
+        $w = $wall();
+        $this->assertSame(['verity-'.$main->id, 'archive-1'], $w->keys()->all());
+        $this->assertSame(['draw', 'Dan J.', '£500 Cash', 'Win £500 Cash', '/competitions/cash-500', null], [$w['verity-'.$main->id]['kind'], $w['verity-'.$main->id]['name'],
+            $w['verity-'.$main->id]['prizeName'], $w['verity-'.$main->id]['competitionTitle'], $w['verity-'.$main->id]['competitionUrl'], $w['verity-'.$main->id]['photo']]);
+        $this->assertSame(['previous', 'Abbie F.', 'Barrow', '/previous/old-cash'], [$w['archive-1']['kind'], $w['archive-1']['name'], $w['archive-1']['town'], $w['archive-1']['competitionUrl']]);
+
+        // A photo of the instant win puts it on the wall, with the photo and the name the winner agreed to.
+        WinnerPhoto::query()->create([...WinnerPhotos::resolve('verity:'.$instant->id), 'display_name' => 'Sarah from Bristol', 'image' => 'winners/s.jpg',
+            'width' => 400, 'height' => 500, 'consent_given' => true, 'consent_note' => 'ok', 'published' => true]);
+        $card = $wall()['verity-'.$instant->id];
+        $this->assertSame(['instant', 'Sarah from Bristol', '/storage/winners/s.jpg', 400], [$card['kind'], $card['name'], $card['photo']['image'], $card['photo']['width']]);
+    }
 }

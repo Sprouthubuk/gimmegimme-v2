@@ -73,7 +73,6 @@ class WinnerPhotoResource extends Resource
             TextInput::make('consent_note')->label('How they agreed')->required()->maxLength(200)->columnSpanFull()
                 ->helperText('e.g. “Said yes on WhatsApp, 4 Dec” or “Sent us the photo by email”. Kept with the photo.'),
             Toggle::make('published')->label('Show on the site')->default(true),
-            TextInput::make('sort')->numeric()->default(0)->helperText('Lower shows first; then newest win first.'),
         ]);
     }
 
