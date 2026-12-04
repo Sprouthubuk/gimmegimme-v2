@@ -344,6 +344,8 @@ const ARCHIVE = [
 ];
 const ARCHIVE_WINNER = { id: "archive-1", name: "Abbie F.", town: "Barrow-in-Furness", prizeName: "£250 Tax-Free Cash", valuePence: 25000, ticketNumber: 2, at: iso(now - DAY), competitionTitle: ARCHIVE[0].title, competitionSlug: ARCHIVE[0].slug };
 route("GET", "/api/archive", (req, res) => send(res, 200, { data: ARCHIVE }));
+// Winner photos (docs/winner-photos.md): published, with consent; one sample.
+route("GET", "/api/winners/photos", (req, res) => send(res, 200, { data: [{ id: "1", image: `${SELF}/media/cash.webp`, imageSmall: `${SELF}/media/cash.webp`, imageSrcset: null, width: 1200, height: 1200, name: "Abbie F.", town: "Barrow-in-Furness", caption: "Our first ever live draw winner!", prizeName: "£250 Tax-Free Cash", competitionTitle: ARCHIVE[0].title, competitionSlug: null, at: iso(now - DAY) }] }));
 route("GET", "/api/archive/winners", (req, res) => send(res, 200, { data: [ARCHIVE_WINNER] }));
 route("GET", "/api/archive/:slug", (req, res, { params }) => { const c = ARCHIVE.find((a) => a.slug === params.slug); return c ? send(res, 200, { competition: c, drawWinners: c.type === "draw" ? [ARCHIVE_WINNER] : [], hasInstantWins: c.type === "instant" }) : fail(res, 404, "Not found"); });
 route("GET", "/api/archive/:slug/instant-wins", (req, res) => send(res, 200, { data: [{ ...ARCHIVE_WINNER, id: "archive-2", name: "Jamie D.", town: null, prizeName: "£0.05 Tiny Pop", valuePence: 5, ticketNumber: 3, competitionTitle: ARCHIVE[1].title, competitionSlug: ARCHIVE[1].slug }], hasMore: false }));

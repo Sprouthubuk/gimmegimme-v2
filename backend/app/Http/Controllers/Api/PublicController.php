@@ -9,6 +9,7 @@ use App\Models\ContactMessage;
 use App\Models\Page;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\WinnerPhoto;
 use App\Services\Advent;
 use App\Services\Bundles;
 use App\Services\CompetitionState;
@@ -20,6 +21,7 @@ use App\Services\Settings;
 use App\Support\PresenterKey;
 use App\Support\PrizeNames;
 use App\Support\PublicCache;
+use App\Support\WinnerPhotos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -142,6 +144,14 @@ class PublicController extends Controller
                 'competitionTitle' => $h?->title ?? $w->competition->title, 'at' => $w->created_at->toIso8601ZuluString(),
             ];
         })->values()]);
+    }
+
+    /** Winner photos (docs/winner-photos.md): published ones with the winner's consent, newest win first. */
+    public function winnerPhotos(Request $r): JsonResponse
+    {
+        $limit = max(1, min(48, (int) $r->query('limit', 24)));
+
+        return response()->json(['data' => WinnerPhoto::query()->shown()->limit($limit)->get()->map(fn (WinnerPhoto $p) => WinnerPhotos::present($p))->values()]);
     }
 
     public function drawWinners(): JsonResponse

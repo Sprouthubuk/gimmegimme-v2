@@ -26,6 +26,7 @@ Route::middleware('throttle:api')->group(function () {
     Route::post('competitions/{slug}/live-draw/publish', [PublicController::class, 'publishLiveDraw'])->middleware('throttle:10,1');
     Route::get('winners/instant', [PublicController::class, 'instantWinners']);
     Route::get('winners/draws', [PublicController::class, 'drawWinners']);
+    Route::get('winners/photos', [PublicController::class, 'winnerPhotos']);
     Route::get('entry-lists', [PublicController::class, 'entryLists']);
     Route::get('entry-lists/{slug}', [PublicController::class, 'entryList']);
     // The old site's public record (read-only archive, gimme:import-archive).
