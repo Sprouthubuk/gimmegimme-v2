@@ -432,6 +432,22 @@ export interface WinnerPhoto {
   at: string | null;
 }
 
+/** A winner on the Winners page and home page (`GET /api/winners/wall`): their photo, or null for the Gimme Gimme graphic. */
+export interface WinnerCard {
+  id: string;
+  kind: "draw" | "instant" | "previous";
+  name: string;
+  town: string | null;
+  caption: string | null;
+  prizeName: string;
+  competitionTitle: string;
+  competitionUrl: string | null;
+  ticketNumber: number | null;
+  at: string | null;
+  verifyUrl: string | null;
+  photo: { image: string; imageSmall: string; imageSrcset: string | null; width: number; height: number } | null;
+}
+
 export interface ArchiveWinnerRow {
   id: string;
   name: string;

@@ -6,8 +6,8 @@ import Countdown from "../components/Countdown.astro";
 import HeroImage from "../components/HeroImage.astro";
 import Icon from "../components/Icon.astro";
 import GimmeBoxBuilder from "../islands/GimmeBoxBuilder";
-import WinnerPhotos from "../components/WinnerPhotos.astro";
-import type { CompetitionSummary, CompetitionDetail, InstantWinnerRow, WinnerPhoto } from "../lib/types";
+import WinnerCards from "../components/WinnerCards.astro";
+import type { CompetitionSummary, CompetitionDetail, InstantWinnerRow, WinnerCard } from "../lib/types";
 import { formatPence, formatCount } from "../lib/money";
 import { ago, ukDateTime } from "../lib/time";
 
@@ -16,8 +16,8 @@ const { api, site } = Astro.locals;
 const winnersCall = () => api.get<{ data: InstantWinnerRow[] }>("/api/winners/instant?limit=12");
 const early = api.parallelSafe() ? winnersCall() : null;
 early?.catch(() => undefined); // still rejects where it is awaited; this only stops an early failure crashing Node
-// Winner photos never stop the home page: no photos (or the call failing) just leaves the section out.
-const photosCall = () => api.get<{ data: WinnerPhoto[] }>("/api/winners/photos?limit=12").then((r) => r.data).catch(() => [] as WinnerPhoto[]);
+// Winners (photo or our winner graphic) never stop the home page: none (or the call failing) just leaves the section out.
+const photosCall = () => api.get<{ data: WinnerCard[] }>("/api/winners/wall?limit=12").then((r) => r.data).catch(() => [] as WinnerCard[]);
 const earlyPhotos = api.parallelSafe() ? photosCall() : null;
 const { data: comps } = await api.get<{ data: CompetitionSummary[] }>("/api/competitions?status=live");
 const instant = comps.filter((c) => c.type === "instant");
@@ -87,12 +87,12 @@ const winnersLoop = loopOf(winners, 8);
   )}
 
   {photos.length > 0 && (
-    <section id="winner-photos" class="sec"><div class="wrap stack g16">
+    <section id="winners" class="sec"><div class="wrap stack g16">
       <div class="row g8" style="justify-content:space-between;align-items:baseline">
-        <h2 class="h2 gg-reveal sh">Real <span class="ny">Winners</span></h2>
-        <a class="tap" href="/winners#photos">See All →</a>
+        <h2 class="h2 gg-reveal sh">Our <span class="ny">Winners</span></h2>
+        <a class="tap" href="/winners">See All →</a>
       </div>
-      <WinnerPhotos photos={photos} rail />
+      <WinnerCards winners={photos} rail />
     </div></section>
   )}
 

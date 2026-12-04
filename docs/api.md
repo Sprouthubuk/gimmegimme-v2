@@ -34,6 +34,7 @@ against it; the Laravel feature tests must cover the same behaviour.
 | GET | `/api/competitions/{slug}` | `CompetitionDetail`; `heldByMe` for the signed-in player; `bundles` = the bundles on sale now (only ones that still fit) |
 | GET | `/api/winners/instant?limit=&page=&game=` | `{ data: InstantWinnerRow[], total }` |
 | GET | `/api/winners/draws` | `{ data: DrawWinnerRow[] }` |
+| GET | `/api/winners/wall?limit=` | `{ data: WinnerCard[] }`: every published draw winner and old-site draw winner, plus any other win with a winner photo, newest first (default 60, up to 100). `photo` is null when there's no photo (the site shows its winner graphic); `kind` is `draw`, `instant` or `previous` |
 | GET | `/api/winners/photos?limit=` | `{ data: WinnerPhoto[] }`: photos of real winners (a Verity win or an old-site winner), published with the winner's recorded consent, newest win first, up to 48 (default 24). `competitionSlug` is null for the old site; no consent details or account ids |
 | GET | `/api/entry-lists` | `{ data: CompetitionSummary[] }` (no entry counts): every published competition once it opens, on sale first (closing soonest), then finished ones |
 | GET | `/api/entry-lists/{slug}?q=&page=` | `{ competition, data: EntryRow[], hasMore }` (no total); open from the first sale; names masked ("L*** P."); `prizeName` on an instant-win ticket that won |

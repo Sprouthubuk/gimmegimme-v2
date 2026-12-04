@@ -1,0 +1,72 @@
+---
+/**
+ * Winners as cards (owner, 4 Dec 2026; docs/winner-photos.md): the winner's photo when they agreed to one, otherwise the
+ * Gimme Gimme winner graphic. `rail` is one sideways-scrolling row (home page); otherwise a grid (Winners page).
+ */
+import type { WinnerCard } from "../lib/types";
+import { ukDate } from "../lib/time";
+interface Props { winners: WinnerCard[]; rail?: boolean; eager?: number }
+const { winners, rail = false, eager = 0 } = Astro.props;
+const kindLabel = { draw: "Live Draw", instant: "Instant Win", previous: "Previous Site" } as const;
+---
+<ul class:list={["wc", rail ? "wc-rail" : "wc-grid"]} role="list">
+  {winners.map((w, i) => (
+    <li class="wc-card">
+      <article>
+        <div class="wc-pic">
+          {w.photo ? (
+            <img src={w.photo.imageSmall} srcset={w.photo.imageSrcset ?? undefined} sizes={rail ? "240px" : "(min-width: 1100px) 260px, (min-width: 700px) 33vw, 50vw"}
+              width={w.photo.width || 800} height={w.photo.height || 1000} alt={`${w.name}${w.town ? ` from ${w.town}` : ""}, winner of ${w.prizeName}`}
+              loading={i < eager ? "eager" : "lazy"} decoding="async" />
+          ) : (
+            <div class="wc-art" aria-hidden="true">
+              <span class="wc-burst"></span>
+              <img class="wc-logo" src="/logo-sm.webp" width="191" height="128" alt="" loading="lazy" decoding="async" />
+              <span class="d wc-art-prize">{w.prizeName}</span>
+            </div>
+          )}
+          <span class="wc-tag">Winner</span>
+        </div>
+        <div class="wc-body">
+          <h3 class="d wc-name">{w.name}</h3>
+          {w.town && <span class="wc-town">{w.town}</span>}
+          <span class="wc-prize">{w.prizeName}</span>
+          {w.caption && <span class="wc-quote">“{w.caption}”</span>}
+          <span class="wc-meta">{kindLabel[w.kind]}{w.at ? ` · ${ukDate(w.at)}` : ""}</span>
+          <span class="wc-meta wc-comp">{w.competitionTitle}</span>
+          {(w.ticketNumber || w.verifyUrl) && (
+            <span class="wc-foot">
+              {w.ticketNumber && <span>Ticket #{w.ticketNumber}</span>}
+              {w.verifyUrl && <a class="tap wc-verify" href={w.verifyUrl}>Check The Draw</a>}
+            </span>
+          )}
+        </div>
+      </article>
+    </li>
+  ))}
+</ul>
+<style>
+  .wc { list-style: none; margin: 0; padding: 0; }
+  .wc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (min-width: 700px) { .wc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+  @media (min-width: 1100px) { .wc-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .wc-rail { display: grid; grid-auto-flow: column; grid-auto-columns: min(62vw, 240px); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; overscroll-behavior-x: contain; }
+  .wc-rail .wc-card { scroll-snap-align: start; }
+  .wc-card article { height: 100%; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: #150B1F; border: 1px solid rgba(255, 45, 170, 0.45); box-shadow: 0 0 18px rgba(255, 45, 170, 0.14); }
+  .wc-pic { position: relative; aspect-ratio: 4 / 5; background: #0B0712; overflow: hidden; }
+  .wc-pic > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .wc-art { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px;
+    background: radial-gradient(circle at 25% 20%, rgba(255, 45, 170, 0.55), transparent 55%), radial-gradient(circle at 80% 85%, rgba(34, 230, 255, 0.45), transparent 55%), #12081C; text-align: center; }
+  .wc-burst { position: absolute; inset: -20%; background: repeating-conic-gradient(from 0deg, rgba(255, 242, 58, 0.08) 0deg 10deg, transparent 10deg 20deg); }
+  .wc-logo { position: relative; width: 62%; max-width: 150px; height: auto; }
+  .wc-art-prize { position: relative; color: #FFF23A; font-size: clamp(16px, 4.6vw, 24px); line-height: 1.1; text-shadow: 0 0 14px rgba(255, 242, 58, 0.55); overflow-wrap: anywhere; }
+  .wc-tag { position: absolute; left: 8px; top: 8px; padding: 3px 9px; border-radius: 999px; background: #FFF23A; color: #07050B; font-size: 11px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
+  .wc-body { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px 12px; min-width: 0; flex: 1; }
+  .wc-name { margin: 0; font-size: 19px; line-height: 1.15; color: #fff; overflow-wrap: anywhere; }
+  .wc-town { font-size: 13px; font-weight: 700; color: #B9AFC6; margin-top: -2px; }
+  .wc-prize { font-weight: 900; color: #FFF23A; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; margin-top: 2px; }
+  .wc-quote { font-size: 13px; line-height: 1.4; color: #D8D0E2; font-style: italic; overflow-wrap: anywhere; }
+  .wc-meta { font-size: 12px; line-height: 1.4; color: #8E84A0; overflow-wrap: anywhere; }
+  .wc-foot { margin-top: auto; padding-top: 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; font-size: 12px; color: #B9AFC6; }
+  .wc-verify { color: #FF6CC9; font-weight: 800; padding: 0; }
+</style>

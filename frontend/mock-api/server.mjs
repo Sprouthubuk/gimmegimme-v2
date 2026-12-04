@@ -344,6 +344,12 @@ const ARCHIVE = [
 ];
 const ARCHIVE_WINNER = { id: "archive-1", name: "Abbie F.", town: "Barrow-in-Furness", prizeName: "£250 Tax-Free Cash", valuePence: 25000, ticketNumber: 2, at: iso(now - DAY), competitionTitle: ARCHIVE[0].title, competitionSlug: ARCHIVE[0].slug };
 route("GET", "/api/archive", (req, res) => send(res, 200, { data: ARCHIVE }));
+// The winners wall: one with a photo, one without (the site shows its graphic), one from the old site.
+route("GET", "/api/winners/wall", (req, res) => send(res, 200, { data: [
+  { id: "verity-9", kind: "draw", name: "Dan J.", town: "Bristol", caption: "Can't believe it!", prizeName: "£500 Tax-Free Cash", competitionTitle: "Win £500 Tax Free Cash", competitionUrl: null, ticketNumber: 412, at: iso(now - DAY / 2), verifyUrl: "/verify/VTY-DEMO", photo: { image: `${SELF}/media/cash.webp`, imageSmall: `${SELF}/media/cash.webp`, imageSrcset: null, width: 1200, height: 1200 } },
+  { id: "verity-8", kind: "draw", name: "Kim S.", town: null, caption: null, prizeName: "Sweet Hamper", competitionTitle: "Win A Sweet Hamper", competitionUrl: null, ticketNumber: 77, at: iso(now - DAY), verifyUrl: "/verify/VTY-DEMO", photo: null },
+  { id: "archive-1", kind: "previous", name: "Abbie F.", town: "Barrow-in-Furness", caption: null, prizeName: "£250 Tax-Free Cash", competitionTitle: ARCHIVE[0].title, competitionUrl: `/previous/${ARCHIVE[0].slug}`, ticketNumber: 2, at: iso(now - 30 * DAY), verifyUrl: null, photo: null },
+] }));
 // Winner photos (docs/winner-photos.md): published, with consent; one sample.
 route("GET", "/api/winners/photos", (req, res) => send(res, 200, { data: [{ id: "1", image: `${SELF}/media/cash.webp`, imageSmall: `${SELF}/media/cash.webp`, imageSrcset: null, width: 1200, height: 1200, name: "Abbie F.", town: "Barrow-in-Furness", caption: "Our first ever live draw winner!", prizeName: "£250 Tax-Free Cash", competitionTitle: ARCHIVE[0].title, competitionSlug: null, at: iso(now - DAY) }] }));
 route("GET", "/api/archive/winners", (req, res) => send(res, 200, { data: [ARCHIVE_WINNER] }));

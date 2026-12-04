@@ -1,7 +1,9 @@
 # Winner Photos (owner, 4 Dec 2026)
 
-Photos of real winners on the Winners page (a gallery at the top) and the home page ("Real Winners", only when there's
-at least one photo).
+Every winner is shown as a card on the Winners page and in the home page's "Our Winners" row (`GET /api/winners/wall`):
+each published draw winner and each old-site draw winner, plus any other win (an instant win) that has a photo, newest
+first. A card shows the winner's photo when they agreed to one, otherwise the Gimme Gimme winner graphic (logo and prize,
+`src/components/WinnerCards.astro`) — 4 Dec 2026.
 
 ## Adding one (Admin → Competitions → Winner Photos → Add winner photo)
 
