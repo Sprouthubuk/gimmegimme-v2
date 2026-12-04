@@ -6,7 +6,8 @@ import Countdown from "../components/Countdown.astro";
 import HeroImage from "../components/HeroImage.astro";
 import Icon from "../components/Icon.astro";
 import GimmeBoxBuilder from "../islands/GimmeBoxBuilder";
-import type { CompetitionSummary, CompetitionDetail, InstantWinnerRow } from "../lib/types";
+import WinnerPhotos from "../components/WinnerPhotos.astro";
+import type { CompetitionSummary, CompetitionDetail, InstantWinnerRow, WinnerPhoto } from "../lib/types";
 import { formatPence, formatCount } from "../lib/money";
 import { ago, ukDateTime } from "../lib/time";
 
@@ -15,6 +16,9 @@ const { api, site } = Astro.locals;
 const winnersCall = () => api.get<{ data: InstantWinnerRow[] }>("/api/winners/instant?limit=12");
 const early = api.parallelSafe() ? winnersCall() : null;
 early?.catch(() => undefined); // still rejects where it is awaited; this only stops an early failure crashing Node
+// Winner photos never stop the home page: no photos (or the call failing) just leaves the section out.
+const photosCall = () => api.get<{ data: WinnerPhoto[] }>("/api/winners/photos?limit=12").then((r) => r.data).catch(() => [] as WinnerPhoto[]);
+const earlyPhotos = api.parallelSafe() ? photosCall() : null;
 const { data: comps } = await api.get<{ data: CompetitionSummary[] }>("/api/competitions?status=live");
 const instant = comps.filter((c) => c.type === "instant");
 const draws = comps.filter((c) => c.type === "draw");
@@ -23,6 +27,7 @@ const [featured, { data: winners }] = await Promise.all([
   featuredSlug ? api.maybe<CompetitionDetail>(`/api/competitions/${featuredSlug}`) : Promise.resolve(null),
   early ?? winnersCall(),
 ]);
+const photos = await (earlyPhotos ?? photosCall());
 
 const ladder = featured?.prizes ?? [];
 const prizesLeft = ladder.reduce((n, p) => n + (p.quantity - p.won), 0);
@@ -78,6 +83,16 @@ const winnersLoop = loopOf(winners, 8);
     <section id="draws" class="sec"><div class="wrap stack g16">
       <h2 class="h2 gg-reveal sh"><span class="nc">Live</span> Draws</h2>
       <div class="grid-c gg-stagger">{draws.map((c) => <CompCard c={c} />)}</div>
+    </div></section>
+  )}
+
+  {photos.length > 0 && (
+    <section id="winner-photos" class="sec"><div class="wrap stack g16">
+      <div class="row g8" style="justify-content:space-between;align-items:baseline">
+        <h2 class="h2 gg-reveal sh">Real <span class="ny">Winners</span></h2>
+        <a class="tap" href="/winners#photos">See All →</a>
+      </div>
+      <WinnerPhotos photos={photos} rail />
     </div></section>
   )}
 

@@ -120,6 +120,9 @@ Read before every task. If a request conflicts with this, stop and ask.
   (`src/components/JoinPopup.astro`, signed-out only, after the cookie choice, once per 14 days; `tests/visual/join-popup.test.ts`).
 - A UK mobile is required at sign-up and can be changed but not removed in settings; every number goes through
   `App\Support\UkMobile` and is stored as `+447…` (the mock API mirrors it).
+- Winner photos (owner, 4 Dec 2026; docs/winner-photos.md): only of a real win (a Verity winner, never a held draw result, or
+  an old-site archive winner), one per win, made only through `App\Support\WinnerPhotos` (prize, competition and date copied
+  from the win), re-encoded before going public (no location/camera data), shown only with the winner's consent recorded.
 - Never invent winners, reviews or trust figures. Free postal route always visible.
 - All dates shown in UK time (`frontend/src/lib/time.ts`).
 

@@ -415,6 +415,23 @@ export interface ArchiveCompetitionSummary {
 }
 
 /** A winner on the old site: the masked name it showed, and the ticket that won. */
+/** A photo of a real winner, shown with their consent (`GET /api/winners/photos`, docs/winner-photos.md). */
+export interface WinnerPhoto {
+  id: string;
+  image: string;
+  imageSmall: string;
+  imageSrcset: string | null;
+  width: number;
+  height: number;
+  name: string;
+  town: string | null;
+  caption: string | null;
+  prizeName: string;
+  competitionTitle: string;
+  competitionSlug: string | null;
+  at: string | null;
+}
+
 export interface ArchiveWinnerRow {
   id: string;
   name: string;

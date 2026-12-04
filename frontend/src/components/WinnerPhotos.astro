@@ -1,0 +1,50 @@
+---
+/**
+ * Photos of real winners, shown with their consent (owner, 4 Dec 2026; docs/winner-photos.md). `rail` lays them out in
+ * one sideways-scrolling row (home page); otherwise a grid (Winners page).
+ */
+import type { WinnerPhoto } from "../lib/types";
+import { formatPence } from "../lib/money";
+import { ukDate } from "../lib/time";
+interface Props { photos: WinnerPhoto[]; rail?: boolean; eager?: number }
+const { photos, rail = false, eager = 0 } = Astro.props;
+---
+<ul class:list={["wp", rail ? "wp-rail" : "wp-grid"]} role="list">
+  {photos.map((p, i) => (
+    <li class="wp-card">
+      <figure>
+        <div class="wp-pic">
+          <img src={p.imageSmall} srcset={p.imageSrcset ?? undefined} sizes={rail ? "240px" : "(min-width: 900px) 300px, 50vw"}
+            width={p.width || 800} height={p.height || 1000} alt={`${p.name}${p.town ? ` from ${p.town}` : ""}, winner of ${p.prizeName}`}
+            loading={i < eager ? "eager" : "lazy"} decoding="async" />
+          <span class="wp-tag">Winner</span>
+        </div>
+        <figcaption class="wp-cap">
+          <span class="d wp-name">{p.name}{p.town && <span class="wp-town">{" "}from {p.town}</span>}</span>
+          <span class="wp-prize">{p.prizeName}</span>
+          {p.caption && <span class="wp-quote">“{p.caption}”</span>}
+          <span class="hint wp-meta">{p.competitionSlug ? <a href={`/competitions/${p.competitionSlug}`}>{p.competitionTitle}</a> : p.competitionTitle}{p.at ? ` · ${ukDate(p.at)}` : ""}</span>
+        </figcaption>
+      </figure>
+    </li>
+  ))}
+</ul>
+<style>
+  .wp { list-style: none; margin: 0; padding: 0; }
+  .wp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (min-width: 700px) { .wp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+  @media (min-width: 1100px) { .wp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .wp-rail { display: grid; grid-auto-flow: column; grid-auto-columns: min(62vw, 240px); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; overscroll-behavior-x: contain; }
+  .wp-rail .wp-card { scroll-snap-align: start; }
+  .wp-card figure { margin: 0; height: 100%; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: #150B1F; border: 1px solid rgba(255, 45, 170, 0.45); box-shadow: 0 0 18px rgba(255, 45, 170, 0.14); }
+  .wp-pic { position: relative; aspect-ratio: 4 / 5; background: #0B0712; }
+  .wp-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .wp-tag { position: absolute; left: 8px; top: 8px; padding: 3px 9px; border-radius: 999px; background: #FFF23A; color: #07050B; font-size: 11px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
+  .wp-cap { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px 12px; min-width: 0; }
+  .wp-name { font-size: 18px; line-height: 1.15; color: #fff; overflow-wrap: anywhere; }
+  .wp-town { font-family: Nunito, system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #B9AFC6; }
+  .wp-prize { font-weight: 900; color: #FFF23A; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
+  .wp-quote { font-size: 13px; line-height: 1.4; color: #D8D0E2; font-style: italic; overflow-wrap: anywhere; }
+  .wp-meta { font-size: 12px; overflow-wrap: anywhere; }
+  .wp-meta a { color: #22E6FF; }
+</style>

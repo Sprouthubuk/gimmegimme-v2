@@ -1,18 +1,21 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import Icon from "../components/Icon.astro";
-import type { ArchiveWinnerRow, DrawWinnerRow, CompetitionSummary } from "../lib/types";
+import WinnerPhotos from "../components/WinnerPhotos.astro";
+import type { ArchiveWinnerRow, DrawWinnerRow, CompetitionSummary, WinnerPhoto } from "../lib/types";
 import { ago, ukDateTime } from "../lib/time";
 const { api } = Astro.locals;
 const { data: winners } = await api.get<{ data: DrawWinnerRow[] }>("/api/winners/draws");
 const { data: comps } = await api.get<{ data: CompetitionSummary[] }>("/api/competitions?status=live");
 const upcoming = comps.filter((c) => c.type === "draw");
+const { data: photos } = await api.get<{ data: WinnerPhoto[] }>("/api/winners/photos?limit=48").catch(() => ({ data: [] as WinnerPhoto[] }));
 const { data: oldWinners } = await api.get<{ data: ArchiveWinnerRow[] }>("/api/archive/winners").catch(() => ({ data: [] as ArchiveWinnerRow[] }));
 ---
 <Layout title="Competition Winners & Draw Results" active="winners" description="Every Gimme Gimme Prizes draw winner, the ticket number that won and the live draw to watch back.">
   <section class="sec" style="padding-top:20px"><div class="mid stack g16">
     <div class="gg-rise"><div class="eyebrow">Draw Winners</div><h1 class="h1">Our <span class="ny gg-flicker">Winners</span></h1><p class="p" style="margin-top:6px">Every draw winner, the ticket that won it, and the draw to watch back.</p></div>
     <div class="row g8 gg-rise gg-d2"><a class="chip" href="/instant-winners">Instant Winners</a><a class="chip on" href="/winners" aria-current="true">Draw Winners</a></div>
+    {photos.length > 0 && <div class="stack g12" id="photos"><h2 class="h3 gg-reveal">Winner Photos</h2><WinnerPhotos photos={photos} eager={2} /></div>}
     {winners.length ? winners.map((w) => (
       <div class="card card-ye card-p stack g12 gg-rise gg-d3">
         <div class="row g12"><span class="av" style="width:56px;height:56px;background:#FF2DAA;font-size:24px;box-shadow:0 0 18px rgba(255,45,170,.6)">{w.name.slice(0, 1)}</span><div style="flex:1"><div class="d" style="font-size:22px">{w.name}</div><div class="hint">{ago(w.at)}</div></div><span class="tag tag-y">Winner</span></div>

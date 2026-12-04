@@ -104,6 +104,17 @@ class DemoSeeder extends Seeder
                 'kind' => 'instant', 'image' => 'competitions/bush.webp', 'price_pence' => 1, 'drawn_at' => now()->subDays(1)->setTime(20, 0)]);
             $pop->winners()->create(['legacy_id' => 'demo-old-i1', 'kind' => 'instant', 'name' => 'Jamie D.', 'prize_name' => '£0.05 Tiny Pop',
                 'value_pence' => 5, 'ticket_number' => 3, 'won_at' => now()->subDays(2)]);
+            // A sample winner photo (the real ones are added in Admin → Competitions → Winner Photos, with consent).
+            $abbie = $old->winners()->where('legacy_id', 'demo-old-w1')->first();
+            $sample = base_path('../frontend/mock-api/images/cash.webp');
+            if ($abbie && is_file($sample) && ($img = @imagecreatefromstring((string) file_get_contents($sample)))) {
+                ob_start();
+                imagejpeg($img, null, 85);
+                Storage::disk('public')->put('winners/demo-abbie.jpg', (string) ob_get_clean());
+                \App\Models\WinnerPhoto::query()->create([...\App\Support\WinnerPhotos::resolve('archive:'.$abbie->id), 'caption' => 'Our first ever live draw winner!',
+                    'image' => 'winners/demo-abbie.jpg', 'width' => imagesx($img), 'height' => imagesy($img), 'consent_given' => true,
+                    'consent_note' => 'Sample', 'consent_at' => now(), 'published' => true]);
+            }
             foreach ([[$old, ['Sam K.', 'Abbie F.', 'Entrant']], [$pop, ['Lou', 'Kim S.', 'Jamie D.']]] as [$c, $names]) {
                 foreach ($names as $i => $n) {
                     $c->entries()->create(['ticket_number' => $i + 1, 'name' => $n, 'source' => $n === 'Entrant' ? 'postal' : 'paid']);
