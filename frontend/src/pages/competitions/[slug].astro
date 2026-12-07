@@ -49,21 +49,28 @@ const ticketCounts = (max: number, sold: number, left: number) => `Max ${max.toL
           {isDraw
             ? <span class="tag tag-c" style="position:absolute;top:14px;left:14px;background:rgba(7,5,11,.88)"><span class="gg-ping" style="width:7px;height:7px;border-radius:999px;background:#22E6FF"></span> Live Draw</span>
             : <span class="tag tag-y" style="position:absolute;top:14px;left:14px;background:rgba(7,5,11,.88)"><Icon name="bolt" size={11} stroke={3} /> {gameName(c)}</span>}
+          {c.cashAlternativePence && <span class="hero-cash">Or {formatPence(c.cashAlternativePence, { short: false })} Cash</span>}
         </HeroImage>
       </div>
       <div class="stack g16 sticky">
         <div class="gg-rise gg-d2">
           <div class="eyebrow">{isDraw ? "Live draw" : `Instant win${prizesTotal ? ` · ${formatCount(prizesTotal)} prizes` : ""}`}</div>
           <h1 class="h1" style="margin-top:6px"><span class="np gg-flicker">{first}</span>{rest.length > 0 && <><br>{rest.join(" – ")}</>}</h1>
+          {c.cashAlternativePence && <div class="h1-cash" data-testid="headline-cash">Or Take {formatPence(c.cashAlternativePence, { short: false })} Cash</div>}
           <div class="row wrapx g8" style="margin-top:12px">
             {c.topPrizePence && !isDraw && <span class="tag tag-y">Top prize {formatPence(c.topPrizePence, { short: false })}</span>}
-            {c.cashAlternativePence && <span class="tag tag-y">{formatPence(c.cashAlternativePence, { short: false })} cash alternative</span>}
             {!isDraw && prizesTotal > 0 && <span class="tag tag-c">{formatCount(prizesLeft)} prizes left</span>}
             {isDraw && c.drawAt && <span class="tag tag-c">Draw {ukDateTime(c.drawAt)}</span>}
             {opensLater && <span class="tag tag-c">Opens {ukDateTime(opensLater)}</span>}
             <span class="tag tag-w">Closes {ukDateTime(c.closesAt)}</span>
           </div>
         </div>
+        {c.cashAlternativePence && (
+          <div class="cash-alt gg-rise gg-d2" data-testid="cash-alternative">
+            <span class="amt">{formatPence(c.cashAlternativePence, { short: false })}</span>
+            <div style="min-width:0"><div class="lbl">Cash Alternative</div><div class="sub">Win and it's your choice: take the prize, or take {formatPence(c.cashAlternativePence, { short: false })} cash instead.</div></div>
+          </div>
+        )}
         <div class={`card card-p stack g12 gg-rise gg-d3 ${isDraw ? "card-cy" : ""}`}>
           {opensLater && <span class="eyebrow">Entries open in</span>}
           {isDraw && !opensLater && <div class="row between"><span class="eyebrow">Draw starts in</span><span class="eyebrow" style="color:#22E6FF">Winner picked at random</span></div>}

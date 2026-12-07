@@ -51,6 +51,16 @@ class MysteryHuntTest extends TestCase
         ])->assertSuccessful();
     }
 
+    public function test_a_hunts_top_prize_is_its_biggest_hidden_prize_not_its_end_prize(): void
+    {
+        // Player feedback, 7 Dec 2026: the Sprout Hunt said "top prize £20" (its end prize) when £100 was behind the board.
+        $c = $this->hunt();
+        $c->forceFill(['end_prize_name' => 'Final Twenty', 'end_prize_value_pence' => 2000])->saveQuietly();
+        $this->getJson('/api/competitions/'.$c->slug)->assertOk()->assertJsonPath('topPrizePence', 5000);
+        $list = collect($this->getJson('/api/competitions')->assertOk()->json('data'))->keyBy('slug');
+        $this->assertSame(5000, $list[$c->slug]['topPrizePence']);
+    }
+
     public function test_the_great_sprout_hunt_is_created_as_a_draft_that_can_be_published(): void
     {
         $this->artisan('gimme:sprout-hunt-draft')->assertFailed();

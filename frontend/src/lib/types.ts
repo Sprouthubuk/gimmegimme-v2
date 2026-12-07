@@ -32,6 +32,8 @@ export interface CompetitionSummary {
   minSpendPence: Pence | null;
   /** Instant wins: the biggest prize value. Draws: the prize value. */
   topPrizePence: Pence | null;
+  /** The cash a winner can take instead of the prize, or null. */
+  cashAlternativePence: Pence | null;
   /** Shown under the price, e.g. "£50 cash alternative" or "2,516 wins". */
   subtitle: string | null;
   /** Rounded down; 100 only when it has actually sold out. */
@@ -95,7 +97,6 @@ export interface CompetitionDetail extends CompetitionSummary {
   spendFrom: string | null;
   /** With a minimum spend: what the signed-in player has spent since `spendFrom` (null when signed out or no minimum). */
   mySpendPence: Pence | null;
-  cashAlternativePence: Pence | null;
   /** Instant wins: one row per prize tier, biggest first. */
   prizes: PrizeTier[];
   /** Instant wins with an end prize, and draws: what is drawn, and for how many winners (one each). */
