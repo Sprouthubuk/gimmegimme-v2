@@ -185,7 +185,12 @@ describe("site-wide rules", () => {
     expect(text(page.html)).toMatch(/take £50 cash instead/);
     const list = await b.page("/competitions?type=draw");
     expect(list.html).toContain('data-testid="card-cash-alt"');
-    expect(text(list.html)).toMatch(/Or £50 Cash/);
+    expect(text(list.html)).toMatch(/£50\s*Cash Alternative/);
+    expect(text(page.html)).toMatch(/Or Take £50 Cash/); // under the title
+  });
+  it("an instant win's card leads with its top prize and puts the end prize on its own line", async () => {
+    const t = text((await new Browser(site.origin).page("/competitions?type=instant")).html);
+    expect(t).toMatch(/Pop For Pennies ★Top Prize £333\.33 \+ 2 × £150 End Prize/);
   });
   it("the competition page renders the ticket picker on the server", async () => {
     const { html } = await new Browser(site.origin).page("/competitions/bush-bucks-jungle-trial");

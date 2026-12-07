@@ -99,12 +99,16 @@ a{color:#FF5CC0}a:hover{color:#FF9AD8}
 .cc .tt{font-family:'Lilita One',sans-serif;font-size:16px;line-height:1.08;text-transform:uppercase;letter-spacing:.01em;margin-top:2px}
 .cc .hl{display:flex;gap:5px;align-items:baseline;font-size:11px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#FFF23A;line-height:1.25}
 .cc .hl.nc{color:#22E6FF}
-.cc .ca{align-self:flex-start;display:inline-flex;align-items:center;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#07050B;background:#FFF23A;line-height:1.3}
-.cash-alt{display:flex;align-items:center;gap:14px;border:2px solid #FFF23A;background:linear-gradient(135deg,rgba(255,242,58,.16),rgba(255,242,58,.04));border-radius:18px;padding:14px 16px}
-.cash-alt .amt{font-family:'Lilita One',sans-serif;font-size:34px;line-height:1;color:#FFF23A;white-space:nowrap}
+.cc .el{color:#B9AFC6}
+.cc .ca{display:flex;align-items:center;gap:7px;border-radius:12px;padding:7px 10px;background:#FFF23A;color:#07050B;box-shadow:0 0 18px rgba(255,242,58,.35)}
+.cc .ca b{font-family:'Lilita One',sans-serif;font-weight:400;font-size:22px;line-height:1;white-space:nowrap}
+.cc .ca span{font-size:11px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;line-height:1.15}
+.cash-alt{display:flex;align-items:center;gap:14px;border:2px solid #FFF23A;background:linear-gradient(135deg,rgba(255,242,58,.22),rgba(255,242,58,.06));border-radius:18px;padding:16px 18px;box-shadow:0 0 28px rgba(255,242,58,.25)}
+.h1-cash{font-family:'Lilita One',sans-serif;font-size:clamp(26px,6vw,36px);line-height:1.05;color:#FFF23A;margin-top:6px;text-shadow:0 0 18px rgba(255,242,58,.45)}
+.cash-alt .amt{font-family:'Lilita One',sans-serif;font-size:42px;line-height:1;color:#FFF23A;white-space:nowrap}
 .cash-alt .lbl{font-weight:900;font-size:15px;text-transform:uppercase;letter-spacing:.03em;color:#fff}
 .cash-alt .sub{font-size:13px;color:#CFC6DB;line-height:1.4}
-.hero-cash{position:absolute;left:14px;bottom:14px;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#07050B;background:#FFF23A;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+.hero-cash{position:absolute;left:14px;bottom:14px;border-radius:999px;padding:10px 18px;font-size:17px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#07050B;background:#FFF23A;box-shadow:0 4px 18px rgba(0,0,0,.5)}
 .cc .wh{font-size:12px;font-weight:700;color:#8F849E;line-height:1.3}
 .cc .wh b{color:#fff;font-weight:800}
 .cc .en{display:flex;align-items:center;gap:7px;font-size:13px}

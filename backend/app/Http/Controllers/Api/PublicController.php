@@ -98,7 +98,7 @@ class PublicController extends Controller
 
     private function competitionList(Request $r): array
     {
-        return Competition::query()->published()->with(['prizes', 'bundleTiers'])->where('closes_at', '>', now()->subDays(1))
+        return Competition::query()->published()->with(['prizes', 'bundleTiers', 'huntPrizes'])->where('closes_at', '>', now()->subDays(1))
             ->when(in_array($r->query('type'), ['instant', 'draw'], true), fn ($q) => $q->where('type', $r->query('type')))
             ->orderByDesc('featured')->orderBy('closes_at')->limit(200)->get()
             ->filter(fn (Competition $c) => in_array($this->state()->status($c), ['live', 'sold_out'], true))
@@ -109,7 +109,7 @@ class PublicController extends Controller
     {
         $user = $r->user();
         $load = function () use ($slug, $user) {
-            $c = Competition::query()->published()->with(['prizes', 'bundleTiers'])->where('slug', $slug)->first();
+            $c = Competition::query()->published()->with(['prizes', 'bundleTiers', 'huntPrizes'])->where('slug', $slug)->first();
 
             return $c ? $this->present()->detail($c, $user) : null;
         };

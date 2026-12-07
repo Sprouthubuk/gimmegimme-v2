@@ -56,6 +56,7 @@ const ticketCounts = (max: number, sold: number, left: number) => `Max ${max.toL
         <div class="gg-rise gg-d2">
           <div class="eyebrow">{isDraw ? "Live draw" : `Instant win${prizesTotal ? ` · ${formatCount(prizesTotal)} prizes` : ""}`}</div>
           <h1 class="h1" style="margin-top:6px"><span class="np gg-flicker">{first}</span>{rest.length > 0 && <><br>{rest.join(" – ")}</>}</h1>
+          {c.cashAlternativePence && <div class="h1-cash" data-testid="headline-cash">Or Take {formatPence(c.cashAlternativePence, { short: false })} Cash</div>}
           <div class="row wrapx g8" style="margin-top:12px">
             {c.topPrizePence && !isDraw && <span class="tag tag-y">Top prize {formatPence(c.topPrizePence, { short: false })}</span>}
             {!isDraw && prizesTotal > 0 && <span class="tag tag-c">{formatCount(prizesLeft)} prizes left</span>}

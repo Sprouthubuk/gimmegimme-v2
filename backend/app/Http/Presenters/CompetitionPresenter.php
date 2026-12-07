@@ -49,6 +49,10 @@ final class CompetitionPresenter
         if ($c->isInstant() && $c->end_prize_value_pence) {
             $top = max($top, (int) $c->end_prize_value_pence);
         }
+        // A Mystery Hunt's real prizes sit behind its board's numbers (hunt_prizes), not in its instant prizes.
+        if ($c->isHunt()) {
+            $top = max($top, (int) $c->huntPrizes->max('value_pence'));
+        }
         $v = $this->state->verity($c);
 
         return [

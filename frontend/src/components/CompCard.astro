@@ -18,12 +18,13 @@ const when = (iso: string) => { const w = ukWhen(iso); return /^(Today|Tomorrow)
 // A strip across the foot of the picture only when there's something to flag: ending within a day
 // and a half (red), opening later, sold out or closed.
 const strip = soon ? `Opens ${when(soon)}` : c.status === "sold_out" ? "Sold Out" : !open ? "Closed" : hot ? `Ends ${when(c.closesAt)}` : null;
-// The highlight line: an instant win's end prize (or its top prize), or what a live draw is worth.
+// The highlight line: an instant win's top prize (the most anyone can win), or what a live draw is worth.
+// An instant win's end prize gets its own line under it, never in place of the top prize.
 const money = (p: number) => formatPence(p, { short: false });
 const highlight = live
   ? (c.topPrizePence ? `Worth ${money(c.topPrizePence)}` : null)
-  : c.endPrize ? `${c.endPrize.count > 1 ? `${c.endPrize.count} × ` : ""}${money(c.endPrize.valuePence)} End Prize`
   : c.topPrizePence ? `Top Prize ${money(c.topPrizePence)}` : null;
+const endLine = !live && c.endPrize ? `+ ${c.endPrize.count > 1 ? `${c.endPrize.count} × ` : ""}${money(c.endPrize.valuePence)} End Prize` : null;
 // When: the draw date for a live draw or an end prize, otherwise when the game closes.
 const whenLine: [string, string] = (live || c.endPrize) && (c.drawAt ?? c.closesAt) ? ["Draw", ukWhen(c.drawAt ?? c.closesAt)] : ["Ends", ukWhen(c.closesAt)];
 ---
@@ -41,7 +42,8 @@ const whenLine: [string, string] = (live || c.endPrize) && (c.drawAt ?? c.closes
     </div>
     <div class="tt">{c.title}</div>
     {highlight && <div class={`hl ${live ? "nc" : ""}`}><span aria-hidden="true">★</span>{highlight}</div>}
-    {c.cashAlternativePence && <div class="ca" data-testid="card-cash-alt">Or {money(c.cashAlternativePence)} Cash</div>}
+    {endLine && <div class="hl el">{endLine}</div>}
+    {c.cashAlternativePence && <div class="ca" data-testid="card-cash-alt"><b>{money(c.cashAlternativePence)}</b><span>Cash Alternative</span></div>}
     {!live && c.boost && <div class="pbl">{money(c.boost.addedPence)} extra instant wins added</div>}
     <div class="wh"><span>{whenLine[0]}</span>{" "}<b>{whenLine[1]}</b></div>
     {open && <div class="en"><span class="dt"></span><b data-ends={c.closesAt}>{endsIn(c.closesAt)}</b></div>}
