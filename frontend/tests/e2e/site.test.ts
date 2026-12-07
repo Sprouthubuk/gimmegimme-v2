@@ -108,11 +108,11 @@ describe("site-wide rules", () => {
     expect(t).toMatch(/25p/);
     expect(t).toMatch(/2,516 instant wins/); // the count on the pill, with the words for screen readers
     expect(t).toMatch(/Top Prize £/);
-    expect(t).toMatch(/\d+d \d+h/);
+    expect(t).toMatch(/\d\ddays \d\dhrs \d\dmins \d\dsecs/); // a small countdown on every card on sale
     expect(t).toMatch(/2% sold/);
     expect(t).not.toMatch(/\d ?left|tickets in total|max entries/i); // counts are on the competition page only (owner, 22 Nov 2026)
     expect(t).toMatch(/Buy 10 Get 15 Free/); // a live draw card names its Our Pick bundle
-    expect(html).toContain("data-ends=");
+    expect(html).toContain('class="cd cd-sm');
     // No game tag on a card (only live draws keep their Live Draw tag), and no limit per person anywhere.
     expect(html).not.toMatch(/<span class="gt">/);
     expect(html).toContain('<span class="gt cy">');
@@ -186,7 +186,8 @@ describe("site-wide rules", () => {
     const list = await b.page("/competitions?type=draw");
     expect(list.html).toContain('data-testid="card-cash-alt"');
     expect(text(list.html)).toMatch(/£50\s*Cash Alternative/);
-    expect(text(page.html)).toMatch(/Or Take £50 Cash/); // under the title
+    expect(page.html).not.toContain("Or Take £50 Cash"); // not repeated under the title (owner, 7 Dec 2026)
+    expect(text(list.html)).not.toMatch(/Lush Snow Fairy Wonderland ★ Worth/); // the cash block replaces "Worth" on the card
   });
   it("an instant win's card leads with its top prize and puts the end prize on its own line", async () => {
     const t = text((await new Browser(site.origin).page("/competitions?type=instant")).html);

@@ -1,8 +1,9 @@
 ---
 import Icon from "./Icon.astro";
+import Countdown from "./Countdown.astro";
 import type { CompetitionSummary } from "../lib/types";
 import { formatCount, formatPence } from "../lib/money";
-import { endsIn, ukWhen } from "../lib/time";
+import { ukWhen } from "../lib/time";
 interface Props { c: CompetitionSummary }
 const { c } = Astro.props;
 const live = c.type === "draw";
@@ -18,14 +19,16 @@ const when = (iso: string) => { const w = ukWhen(iso); return /^(Today|Tomorrow)
 // A strip across the foot of the picture only when there's something to flag: ending within a day
 // and a half (red), opening later, sold out or closed.
 const strip = soon ? `Opens ${when(soon)}` : c.status === "sold_out" ? "Sold Out" : !open ? "Closed" : hot ? `Ends ${when(c.closesAt)}` : null;
-// The highlight line: an instant win's top prize (the most anyone can win), or what a live draw is worth.
+// The highlight line: an instant win's top prize (the most anyone can win), or what a live draw is worth
+// (left out when the cash alternative block is there to say it; owner, 7 Dec 2026).
 // An instant win's end prize gets its own line under it, never in place of the top prize.
 const money = (p: number) => formatPence(p, { short: false });
 const highlight = live
-  ? (c.topPrizePence ? `Worth ${money(c.topPrizePence)}` : null)
+  ? (c.topPrizePence && !c.cashAlternativePence ? `Worth ${money(c.topPrizePence)}` : null)
   : c.topPrizePence ? `Top Prize ${money(c.topPrizePence)}` : null;
 const endLine = !live && c.endPrize ? `+ ${c.endPrize.count > 1 ? `${c.endPrize.count} × ` : ""}${money(c.endPrize.valuePence)} End Prize` : null;
-// When: the draw date for a live draw or an end prize, otherwise when the game closes.
+// While it's on sale the card shows a small countdown to the close (as the home page's featured
+// competition does); otherwise the date: the draw for a live draw or an end prize, else the close.
 const whenLine: [string, string] = (live || c.endPrize) && (c.drawAt ?? c.closesAt) ? ["Draw", ukWhen(c.drawAt ?? c.closesAt)] : ["Ends", ukWhen(c.closesAt)];
 ---
 <a class="cc gg-card" href={href}>
@@ -45,8 +48,7 @@ const whenLine: [string, string] = (live || c.endPrize) && (c.drawAt ?? c.closes
     {endLine && <div class="hl el">{endLine}</div>}
     {c.cashAlternativePence && <div class="ca" data-testid="card-cash-alt"><b>{money(c.cashAlternativePence)}</b><span>Cash Alternative</span></div>}
     {!live && c.boost && <div class="pbl">{money(c.boost.addedPence)} extra instant wins added</div>}
-    <div class="wh"><span>{whenLine[0]}</span>{" "}<b>{whenLine[1]}</b></div>
-    {open && <div class="en"><span class="dt"></span><b data-ends={c.closesAt}>{endsIn(c.closesAt)}</b></div>}
+    {open ? <Countdown until={c.closesAt} size="sm" /> : <div class="wh"><span>{whenLine[0]}</span>{" "}<b>{whenLine[1]}</b></div>}
     <div class={`bar ${live ? "cy" : ""}`}><div class="gg-shine" style={`width:${sold > 0 ? Math.max(sold, 2) : 0}%`}></div></div>
     <div class="sl"><span><b>{sold}%</b> sold</span>{open && sold >= 90 ? <span class="ag">Almost gone!</span> : c.featuredBundle ? <span class="bb">{c.featuredBundle.label}</span> : null}</div>
     <span class="btn btn-y btn-block go">{!open && !soon ? "View" : soon ? "See The Prizes" : live ? "Enter Now" : "Play Now"}{(open || soon) && <span aria-hidden="true" class="star">★</span>}</span>
