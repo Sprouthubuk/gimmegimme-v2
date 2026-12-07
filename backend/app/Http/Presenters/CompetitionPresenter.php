@@ -66,6 +66,8 @@ final class CompetitionPresenter
             // Spend to unlock (owner, 29 Nov 2026): a free competition that needs this much spent on tickets since it opened.
             'minSpendPence' => $c->needsSpend() ? (int) $c->min_spend_pence : null,
             'topPrizePence' => $top ?: null,
+            // The cash a winner can take instead of the prize (shown on cards and the page), or null.
+            'cashAlternativePence' => $c->cash_alternative_pence ? (int) $c->cash_alternative_pence : null,
             'subtitle' => $c->subtitle ?? ($c->isInstant() ? number_format($prizeCount).' instant wins' : null),
             'soldPercent' => $this->state->soldPercent($c),
             // Shown to players since 22 Nov 2026 (owner): the maximum, how many sold and how many are left.
@@ -115,7 +117,6 @@ final class CompetitionPresenter
             'heldByMe' => $user ? $this->state->held($c, $user->ownerRef()) : 0,
             'spendFrom' => $c->needsSpend() ? QualifyingSpend::from($c)?->toIso8601String() : null,
             'mySpendPence' => $user ? $this->spend->forCompetition($user, $c) : null,
-            'cashAlternativePence' => $c->cash_alternative_pence,
             'prizes' => $prizes,
             'endPrize' => $c->end_prize_name ? ['name' => $c->end_prize_name, 'valuePence' => (int) $c->end_prize_value_pence, 'count' => $c->endPrizeCount()] : null,
             'verityRef' => $v?->ref,

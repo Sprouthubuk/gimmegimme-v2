@@ -41,6 +41,7 @@ const whenLine: [string, string] = (live || c.endPrize) && (c.drawAt ?? c.closes
     </div>
     <div class="tt">{c.title}</div>
     {highlight && <div class={`hl ${live ? "nc" : ""}`}><span aria-hidden="true">★</span>{highlight}</div>}
+    {c.cashAlternativePence && <div class="ca" data-testid="card-cash-alt">Or {money(c.cashAlternativePence)} Cash</div>}
     {!live && c.boost && <div class="pbl">{money(c.boost.addedPence)} extra instant wins added</div>}
     <div class="wh"><span>{whenLine[0]}</span>{" "}<b>{whenLine[1]}</b></div>
     {open && <div class="en"><span class="dt"></span><b data-ends={c.closesAt}>{endsIn(c.closesAt)}</b></div>}

@@ -188,6 +188,17 @@ class BundlesTest extends TestCase
         $this->getJson('/api/competitions/'.$c->slug)->assertJsonPath('maxPerPerson', null); // no limit: per person = tickets
     }
 
+    public function test_the_cash_alternative_is_on_the_list_and_the_page(): void
+    {
+        // Owner, 7 Dec 2026: cards and the competition page show the cash alternative.
+        $c = $this->draw(['cash_alternative_pence' => 30000]);
+        $none = $this->draw();
+        $list = collect($this->getJson('/api/competitions')->assertOk()->json('data'))->keyBy('slug');
+        $this->assertSame(30000, $list[$c->slug]['cashAlternativePence']);
+        $this->assertNull($list[$none->slug]['cashAlternativePence']);
+        $this->getJson('/api/competitions/'.$c->slug)->assertJsonPath('cashAlternativePence', 30000);
+    }
+
     public function test_the_max_per_person_is_shown_and_enforced(): void
     {
         $u = $this->player();

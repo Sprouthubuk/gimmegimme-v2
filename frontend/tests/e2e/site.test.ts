@@ -177,6 +177,16 @@ describe("site-wide rules", () => {
     expect(t).toMatch(/Max 100 per person/); // and in the ticket picker
     expect(html).toContain("Or choose your own amount"); // a typed amount, even with bundles
   });
+  it("shows a draw's cash alternative on its card and its page", async () => {
+    const b = new Browser(site.origin);
+    const page = await b.page("/competitions/lush-snow-fairy-wonderland");
+    expect(page.html).toContain('data-testid="cash-alternative"');
+    expect(text(page.html)).toMatch(/£50\s*Cash Alternative/);
+    expect(text(page.html)).toMatch(/take £50 cash instead/);
+    const list = await b.page("/competitions?type=draw");
+    expect(list.html).toContain('data-testid="card-cash-alt"');
+    expect(text(list.html)).toMatch(/Or £50 Cash/);
+  });
   it("the competition page renders the ticket picker on the server", async () => {
     const { html } = await new Browser(site.origin).page("/competitions/bush-bucks-jungle-trial");
     expect(html).toContain('data-testid="ticket-picker"');
