@@ -8,7 +8,7 @@ const PRIVATE = ["/account", "/checkout", "/basket", "/order/", "/payment/", "/v
 export const GET: APIRoute = ({ site, url }) => {
   const open = import.meta.env.PUBLIC_SEARCH_INDEXING === "on";
   const body = open
-    ? `User-agent: *\n${PRIVATE.map((p) => `Disallow: ${p}`).join("\n")}\n\nSitemap: ${(site ?? url).origin}/sitemap.xml\n`
+    ? `# Search engines and AI assistants are welcome. A summary for AI assistants: ${(site ?? url).origin}/llms.txt\nUser-agent: *\n${PRIVATE.map((p) => `Disallow: ${p}`).join("\n")}\n\nSitemap: ${(site ?? url).origin}/sitemap.xml\n`
     : "User-agent: *\nDisallow: /\n";
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
 };

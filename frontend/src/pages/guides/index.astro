@@ -1,0 +1,20 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Icon from "../../components/Icon.astro";
+import { GUIDES } from "../../lib/guides";
+import { breadcrumbLd } from "../../lib/seo";
+const origin = new URL(Astro.site ?? Astro.url).origin;
+---
+<Layout title="Prize Competition Guides" description="Plain-English guides to UK prize competitions: whether they're legal, free postal entry, instant wins vs live draws, cash alternatives and fair draws." jsonLd={[breadcrumbLd(origin, [["Home", "/"], ["Guides", "/guides"]])]}>
+  <section class="sec" style="padding-top:20px"><div class="mid stack g16">
+    <div class="gg-rise"><div class="eyebrow">Help</div><h1 class="h1">Prize Competition <span class="nc gg-flicker">Guides</span></h1><p class="p" style="margin-top:8px">Everything you need to know about UK prize competitions, in plain English.</p></div>
+    <div class="stack g12 gg-stagger">{GUIDES.map((g) => (
+      <a class="card card-p stack g8 gg-card" href={`/guides/${g.slug}`} style="text-decoration:none">
+        <h2 class="h3">{g.title}</h2>
+        <p class="p" style="font-size:15px;margin:0">{g.summary}</p>
+        <span class="row g8" style="align-items:center;color:#22E6FF;font-weight:900;font-size:14px">Read The Guide <Icon name="arrow" size={14} /></span>
+      </a>
+    ))}</div>
+    <div class="row wrapx g8"><a class="btn btn-y btn-lg gg-cta" href="/competitions">Browse Competitions</a><a class="btn btn-o btn-lg" href="/faq">Read FAQs</a></div>
+  </div></section>
+</Layout>

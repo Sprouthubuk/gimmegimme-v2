@@ -1,0 +1,27 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Icon from "../components/Icon.astro";
+import { COMPANY, breadcrumbLd } from "../lib/seo";
+const origin = new URL(Astro.site ?? Astro.url).origin;
+const site = Astro.locals.site;
+const facts: [string, string, string][] = [
+  ["shield", "Free Entry On Everything", "Every competition can be entered free by post, with exactly the same chance as a paid ticket."],
+  ["check", "Draws You Can Check", "Instant win numbers are sealed before sales start, tickets are issued at random and live draws use public randomness. Every competition has a fair-play record."],
+  ["list", "Everything In The Open", "Entry lists are public from the first sale, and every winner is published with a masked name."],
+  ["pause", "Safer Play Built In", "18+ only. Set spending limits, take a break or exclude yourself from your account at any time."],
+];
+---
+<Layout title="About Gimme Gimme Prizes" description="Who we are: Gimme Gimme Prizes is a UK prize competition operator in Bristol running instant win games and live draws, 18+, with free postal entry on every one." jsonLd={[breadcrumbLd(origin, [["Home", "/"], ["About", "/about"]])]}>
+  <section class="sec" style="padding-top:20px"><div class="mid stack g16">
+    <div class="gg-rise"><div class="eyebrow">Who We Are</div><h1 class="h1">About <span class="np gg-flicker">Gimme Gimme</span></h1></div>
+    <p class="p">Gimme Gimme Prizes is a UK prize competition site. We run instant win games, where a quick reveal game shows straight away if your ticket has won, and live draws for cash, tech and more, many with a cash alternative. Tickets start from 1p, and every competition can be entered free by post.</p>
+    <p class="p">We're based in Bristol, and we built the site to be open by design: you can see every entry list, every winner and how each one was picked.</p>
+    <div class="grid-c gg-stagger" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">{facts.map(([i, t, b]) => <div class="card card-p stack g8"><span style="color:#22E6FF"><Icon name={i} size={22} /></span><h2 class="h3">{t}</h2><p class="p" style="font-size:15px;margin:0">{b}</p></div>)}</div>
+    <div class="card card-p stack g8">
+      <h2 class="h3">Company Details</h2>
+      <p class="p" style="margin:0">Gimme Gimme Prizes is a trading name of {COMPANY.legalName}, registered in England and Wales, company number {COMPANY.number}. Registered office: {COMPANY.street}, {COMPANY.town}, {COMPANY.postcode}.</p>
+      {site.supportEmail && <p class="p" style="margin:0">Email: <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a></p>}
+    </div>
+    <div class="row wrapx g8"><a class="btn btn-y btn-lg gg-cta" href="/competitions">See Competitions</a><a class="btn btn-o btn-lg" href="/guides">Read Our Guides</a><a class="btn btn-o btn-lg" href="/contact">Contact Us</a></div>
+  </div></section>
+</Layout>
