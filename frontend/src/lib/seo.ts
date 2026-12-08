@@ -12,6 +12,9 @@ import type { CompetitionDetail } from "./types";
 
 export const BRAND = "Gimme Gimme Prizes";
 
+/** The company behind the site, as in the footer (Companies House). */
+export const COMPANY = { legalName: "GIMMEGIMMEPRIZES LTD", number: "17496537", street: "57 Oakhanger Drive", town: "Bristol", postcode: "BS11 0RJ" };
+
 export const TITLE_MAX = 60;
 export const DESCRIPTION_MAX = 155;
 
@@ -57,8 +60,14 @@ export function organisationLd(site: string, social: (string | null | undefined)
     "@type": "Organization",
     "@id": `${site}/#organization`,
     name: BRAND,
+    legalName: COMPANY.legalName,
     url: `${site}/`,
     logo: `${site}/logo.png`,
+    description: "UK prize competition operator: instant win games and live draws for cash and prizes, 18+ only, with free postal entry on every competition.",
+    identifier: { "@type": "PropertyValue", propertyID: "Companies House company number", value: COMPANY.number },
+    address: { "@type": "PostalAddress", streetAddress: COMPANY.street, addressLocality: COMPANY.town, postalCode: COMPANY.postcode, addressCountry: "GB" },
+    areaServed: "GB",
+    contactPoint: { "@type": "ContactPoint", contactType: "customer support", url: `${site}/contact`, areaServed: "GB", availableLanguage: "en-GB" },
     ...(social.filter(Boolean).length ? { sameAs: social.filter(Boolean) } : {}),
   };
 }
@@ -90,6 +99,32 @@ export function faqLd(items: { q: string; a: string }[]): Json {
     "@context": "https://schema.org",
     "@type": "FAQPage",
     mainEntity: items.map((i) => ({ "@type": "Question", name: i.q, acceptedAnswer: { "@type": "Answer", text: i.a } })),
+  };
+}
+
+export function articleLd(site: string, a: { title: string; description: string; path: string; updated: string }): Json {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: a.title,
+    description: a.description,
+    url: `${site}${a.path}`,
+    mainEntityOfPage: `${site}${a.path}`,
+    datePublished: a.updated,
+    dateModified: a.updated,
+    inLanguage: "en-GB",
+    author: { "@id": `${site}/#organization` },
+    publisher: { "@id": `${site}/#organization` },
+  };
+}
+
+/** A list of competitions on a category page (names and links only: never a ticket count or price claim). */
+export function itemListLd(site: string, name: string, items: { title: string; slug: string }[]): Json {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name,
+    itemListElement: items.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.title, url: `${site}/competitions/${c.slug}` })),
   };
 }
 

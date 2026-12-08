@@ -4,6 +4,7 @@ import Layout from "../../layouts/Layout.astro";
 import CompCard from "../../components/CompCard.astro";
 import Icon from "../../components/Icon.astro";
 import type { CompetitionSummary } from "../../lib/types";
+import { faqLd, itemListLd } from "../../lib/seo";
 
 const { api } = Astro.locals;
 const q = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, 60);
@@ -28,6 +29,35 @@ const SEO: Record<string, { title: string; h1: [string, string]; description: st
   christmas: { title: "Christmas Competitions | Gimme Gimme Prizes", h1: ["Christmas", "Competitions"], description: "Christmas prize competitions: festive instant win games and live draws for cash and prizes. 18+ UK only, free postal entry on every one." },
 };
 const seo = SEO[t[0]] ?? SEO.all;
+// A few lines of plain English under each main list, for players and for search engines and AI
+// assistants (which can't learn much from a grid of cards), with the questions people ask.
+const ABOUT: Record<string, { h: string; p: string[]; faqs: { q: string; a: string }[]; guide: [string, string] }> = {
+  all: { h: "About Our Competitions", p: [
+    "Gimme Gimme runs two kinds of UK prize competition. Instant win games show you straight away if your ticket has won, with cash and site credit paid to your wallet. Live draws have one main prize, often with a cash alternative, drawn at random when the competition closes.",
+    "Every competition can be entered free by post with the same chance of winning, entry lists are public from the first sale, and every winner is published. 18+ UK residents only.",
+  ], faqs: [
+    { q: "What's the difference between instant wins and live draws?", a: "Instant wins tell you at once if your ticket has won a prize. Live draws pick one winner at random from every ticket when the competition closes." },
+    { q: "Can I enter for free?", a: "Yes. Every competition has a free postal entry route with exactly the same chance of winning as a paid ticket." },
+  ], guide: ["/guides/instant-win-vs-live-draw", "Instant Win Vs Live Draw Competitions"] },
+  instant: { h: "About Instant Win Competitions", p: [
+    "In an instant win competition every ticket plays a quick reveal game, such as a scratch card, spin the wheel or balloon pop, and you find out straight away if it has won. Cash and site credit prizes go straight to your wallet.",
+    "The winning ticket numbers are fixed and sealed with a public fingerprint before the first ticket is sold, and tickets are issued at random when you pay, so the game only ever shows a result that was already decided. 18+ UK, free postal entry on every game.",
+  ], faqs: [
+    { q: "How do instant win competitions work?", a: "Each ticket plays a reveal game that shows whether it has won. The winning numbers are sealed before sales start and tickets are issued at random." },
+    { q: "Where do instant win prizes go?", a: "Cash and site credit wins go straight into your wallet, where you can play again or withdraw winnings once you have £20 or more." },
+    { q: "Can I enter an instant win game for free?", a: "Yes. A free postal entry gets a random ticket number and is checked for instant wins exactly like a paid ticket." },
+  ], guide: ["/guides/how-winners-are-picked", "How We Pick Winners Fairly"] },
+  draw: { h: "About Live Draw Competitions", p: [
+    "A live draw is a prize draw for one main prize, such as cash, tech or a Christmas hamper. Tickets are on sale until the closing time, then the entry list is frozen and a winner is picked at random using a public randomness source anyone can check.",
+    "Many of our live draws have a cash alternative, shown on the card and the competition page, so the winner can take the money instead. 18+ UK, free postal entry on every draw.",
+  ], faqs: [
+    { q: "How is a live draw winner picked?", a: "At random from every ticket once the competition closes, using a public randomness source committed to in advance. The result and draw record are published." },
+    { q: "What is a cash alternative?", a: "A set amount of money the winner can choose instead of the prize. Where a draw has one, the amount is shown on its card and page." },
+    { q: "Can I see who has entered a live draw?", a: "Yes. Every competition's entry list is public from the first sale, with masked names." },
+  ], guide: ["/guides/cash-alternatives-explained", "Cash Alternatives Explained"] },
+};
+const about = !q && sort === "ending" ? ABOUT[t[0]] : undefined;
+const origin = new URL(Astro.site ?? Astro.url).origin;
 let list = all.filter(t[2]);
 if (q) list = list.filter((c) => `${c.title} ${c.gameLabel ?? ""} ${gameName(c) ?? ""}`.toLowerCase().includes(q.toLowerCase()));
 const sorters: Record<string, (a: CompetitionSummary, b: CompetitionSummary) => number> = {
@@ -46,7 +76,7 @@ const link = (k: string) => {
   return `/competitions${s ? "?" + s : ""}`;
 };
 ---
-<Layout title="All Competitions" fullTitle={seo.title} active="competitions" description={seo.description} canonicalKeys={["type"]} noindex={!!q}>
+<Layout title="All Competitions" fullTitle={seo.title} active="competitions" description={seo.description} canonicalKeys={["type"]} noindex={!!q} jsonLd={[itemListLd(origin, seo.title, list), ...(about ? [faqLd(about.faqs)] : [])]}>
   <section class="sec" style="padding-top:20px"><div class="wrap stack g16">
     <div class="gg-rise"><div class="eyebrow">{all.length} Live Now · New Comps Every Week</div><h1 class="h1">{seo.h1[0]}{" "}<span class="np gg-flicker">{seo.h1[1]}</span></h1></div>
     <form class="row g8 gg-rise gg-d2" method="get" action="/competitions" role="search">
@@ -62,5 +92,13 @@ const link = (k: string) => {
     </form>
     <div class="scrollx gg-rise gg-d3" role="group" aria-label="Filter">{TYPES.map(([k, label, f]) => <a class={`chip ${k === t[0] ? "on" : ""}`} href={link(k)} aria-current={k === t[0] ? "true" : undefined}>{label} {all.filter(f).length}</a>)}</div>
     {list.length ? <div class="grid-c gg-stagger">{list.map((c) => <CompCard c={c} />)}</div> : <div class="card empty">No competitions match that. <a class="tap" href="/competitions">Show all</a></div>}
+    {about && (
+      <section class="card card-p stack g12" data-testid="category-about" style="margin-top:8px">
+        <h2 class="h3">{about.h}</h2>
+        {about.p.map((x) => <p class="p" style="margin:0;font-size:15px">{x}</p>)}
+        <div class="stack g8">{about.faqs.map((f) => <details class="acd"><summary>{f.q} <Icon name="down" /></summary><div class="ab">{f.a}</div></details>)}</div>
+        <div class="row wrapx g12"><a class="tap" href={about.guide[0]} style="font-weight:800">{about.guide[1]}</a><a class="tap" href="/free-entry" style="font-weight:800">Free Postal Entry</a><a class="tap" href="/guides" style="font-weight:800">All Guides</a></div>
+      </section>
+    )}
   </div></section>
 </Layout>

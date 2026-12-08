@@ -75,6 +75,63 @@ describe("search titles, descriptions and the sitemap", () => {
     expect(faq.ld.find((x) => x["@type"] === "FAQPage")?.mainEntity.length).toBeGreaterThan(5);
   });
 
+  it("guides answer the common questions with article and FAQ data, and are linked from every page", async () => {
+    const b = new Browser(site.origin);
+    const home = (await b.page("/")).html;
+    expect(home).toContain('href="/guides"');
+    expect(home).toContain('href="/about"');
+    const index = (await b.page("/guides")).html;
+    const slugs = [...index.matchAll(/href="\/guides\/([a-z0-9-]+)"/g)].map((m) => m[1]);
+    expect(slugs.length).toBeGreaterThanOrEqual(5);
+    for (const slug of slugs) {
+      const { res, html } = await b.page(`/guides/${slug}`);
+      expect(res.status, slug).toBe(200);
+      const m = meta(html);
+      expect(m.ld.find((x) => x["@type"] === "Article")?.headline, slug).toBeTruthy();
+      expect(m.ld.find((x) => x["@type"] === "FAQPage")?.mainEntity.length, slug).toBeGreaterThan(0);
+      expect(m.ld.find((x) => x["@type"] === "BreadcrumbList")?.itemListElement, slug).toHaveLength(3);
+      expect(html, slug).toContain('data-testid="guide-summary"');
+    }
+    expect((await b.page("/guides/not-a-guide")).res.status).toBe(404);
+  });
+
+  it("the about page and the organisation data carry the company details", async () => {
+    const b = new Browser(site.origin);
+    const { html } = await b.page("/about");
+    expect(html).toContain("company number 17496537");
+    const org = meta(html).ld.find((x) => x["@type"] === "Organization");
+    expect(org.legalName).toBe("GIMMEGIMMEPRIZES LTD");
+    expect(org.identifier.value).toBe("17496537");
+    expect(org.address.postalCode).toBe("BS11 0RJ");
+  });
+
+  it("the competition lists list their competitions, and the main ones explain themselves", async () => {
+    const b = new Browser(site.origin);
+    for (const path of ["/competitions", "/competitions?type=instant", "/competitions?type=draw"]) {
+      const { html } = await b.page(path);
+      const m = meta(html);
+      expect(m.ld.find((x) => x["@type"] === "ItemList")?.itemListElement.length, path).toBeGreaterThan(0);
+      expect(m.ld.find((x) => x["@type"] === "FAQPage"), path).toBeTruthy();
+      expect(html, path).toContain('data-testid="category-about"');
+    }
+    expect((await b.page("/competitions?type=draw&sort=price")).html).not.toContain('data-testid="category-about"');
+  });
+
+  it("old addresses move for good to where the page is now", async () => {
+    const b = new Browser(site.origin);
+    for (const [from, to] of [["/cookies", "/legal/cookies"], ["/competition/pop-for-pennies", "/competitions/pop-for-pennies"], ["/free-postal-entry", "/free-entry"]]) {
+      const res = await b.get(from);
+      expect(res.status, from).toBe(301);
+      expect(new URL(res.headers.get("location")!, site.origin).pathname, from).toBe(to);
+    }
+  });
+
+  it("llms.txt stays empty until launch, like robots.txt", async () => {
+    const res = await new Browser(site.origin).get("/llms.txt");
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("");
+  });
+
   it("stays closed to search engines until launch", async () => {
     const robots = await (await new Browser(site.origin).get("/robots.txt")).text();
     expect(robots).toBe("User-agent: *\nDisallow: /\n");

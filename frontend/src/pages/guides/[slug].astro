@@ -1,0 +1,32 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { GUIDES, guideBySlug } from "../../lib/guides";
+import { articleLd, breadcrumbLd, faqLd } from "../../lib/seo";
+import { ukDate } from "../../lib/time";
+const g = guideBySlug(Astro.params.slug);
+if (!g) return Astro.rewrite("/404");
+const origin = new URL(Astro.site ?? Astro.url).origin;
+const path = `/guides/${g.slug}`;
+// A link written into a guide's text becomes a real link (only https, only whole URLs).
+const parts = (text: string) => text.split(/(https:\/\/[^\s)]+)/g);
+const others = GUIDES.filter((x) => x.slug !== g.slug).slice(0, 3);
+---
+<Layout title={g.title} description={g.description} jsonLd={[articleLd(origin, { title: g.title, description: g.description, path, updated: g.updated }), faqLd(g.faqs), breadcrumbLd(origin, [["Home", "/"], ["Guides", "/guides"], [g.title, path]])]}>
+  <article class="sec" style="padding-top:20px"><div class="mid stack g16">
+    <nav class="muted" aria-label="Breadcrumb" style="font-size:13px;font-weight:700"><a class="tap" href="/">Home</a> / <a class="tap" href="/guides">Guides</a></nav>
+    <div class="gg-rise"><div class="eyebrow">Guide · Updated {ukDate(g.updated)}</div><h1 class="h1">{g.title}</h1></div>
+    <p class="card card-cy card-p p" style="margin:0;font-weight:700" data-testid="guide-summary">{g.summary}</p>
+    {g.sections.map((s) => (
+      <section class="stack g8">
+        <h2 class="h2" style="font-size:24px">{s.h}</h2>
+        {s.p.map((t) => <p class="p">{parts(t).map((x) => x.startsWith("https://") ? <a href={x} rel="noopener" target="_blank">{x.replace(/^https:\/\/(www\.)?/, "").split("/")[0]}</a> : x)}</p>)}
+      </section>
+    ))}
+    <section class="stack g8">
+      <h2 class="h2" style="font-size:24px">Common Questions</h2>
+      {g.faqs.map((f, i) => <details class="acd" open={i === 0}><summary>{f.q}</summary><div class="ab">{f.a}</div></details>)}
+    </section>
+    <div class="card card-p row wrapx g12" style="align-items:center"><div style="flex:1;min-width:200px"><h2 class="h3">Ready To Have A Look?</h2><p class="p" style="font-size:14px">18+ UK only. Free postal entry on every competition.</p></div><a class="btn btn-y" href="/competitions">See Competitions</a></div>
+    <section class="stack g8"><h2 class="h3">More Guides</h2>{others.map((o) => <a class="tap" href={`/guides/${o.slug}`} style="font-weight:800">{o.title}</a>)}<a class="tap" href="/guides" style="font-weight:800;color:#22E6FF">All Guides</a></section>
+  </div></article>
+</Layout>

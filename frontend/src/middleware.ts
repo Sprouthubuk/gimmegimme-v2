@@ -1,6 +1,7 @@
 import { defineMiddleware } from "astro:middleware";
 import { serverApi, ApiFailure, latestSetCookies } from "./lib/api";
 import { fbcCookie } from "./lib/fbc";
+import { movedTo } from "./lib/moved";
 import type { Me, SiteInfo } from "./lib/types";
 
 const FALLBACK_SITE: SiteInfo = {
@@ -46,6 +47,8 @@ const CSP = [
 const MEMBERS_ONLY = [/^\/account(\/|$)/, /^\/checkout$/, /^\/order\//, /^\/payment\/(failed|cancelled)$/];
 
 export const onRequest = defineMiddleware(async (context, next) => {
+  const moved = movedTo(context.url.pathname);
+  if (moved) return context.redirect(moved, 301);
   const setCookies: string[] = [];
   const api = serverApi(context.request, setCookies);
   context.locals.api = api;

@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import type { CompetitionSummary } from "../lib/types";
+import { GUIDES } from "../lib/guides";
 
 /**
  * Every page worth a search result, for search engines (listed in robots.txt once indexing is on):
@@ -8,7 +9,7 @@ import type { CompetitionSummary } from "../lib/types";
  */
 const FIXED = [
   "/", "/competitions", "/competitions?type=instant", "/competitions?type=draw",
-  "/how-it-works", "/faq", "/free-entry", "/winners", "/instant-winners", "/entry-lists", "/previous", "/contact",
+  "/how-it-works", "/faq", "/free-entry", "/about", "/guides", ...GUIDES.map((g) => `/guides/${g.slug}`), "/winners", "/instant-winners", "/entry-lists", "/previous", "/contact",
   "/legal/terms", "/legal/free-entry", "/legal/privacy", "/legal/cookies", "/legal/complaints",
 ];
 

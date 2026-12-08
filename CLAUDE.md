@@ -191,6 +191,11 @@ Read before every task. If a request conflicts with this, stop and ask.
   are `noindex` and left out of `sitemap.xml.ts` / disallowed in `robots.txt.ts`. `tests/e2e/seo.test.ts` checks every sitemap
   page. Google is shut out until the build has `PUBLIC_SEARCH_INDEXING=on` (launch day); `PUBLIC_GOOGLE_SITE_VERIFICATION` adds
   Search Console's tag.
+- Organic search and AI assistants (owner, 8 Dec 2026): guides live in `src/lib/guides.ts` (`/guides`, Article + FAQ
+  data; every claim must stay true of the site, law linked to GOV.UK), company facts in `COMPANY` (`src/lib/seo.ts`, also
+  `/about` and the Organization data), `/llms.txt` (`src/lib/llms.ts`, empty until `PUBLIC_SEARCH_INDEXING=on`, never a
+  ticket count), and old addresses are 301'd in `src/lib/moved.ts`. The main competition lists carry an ItemList and a
+  short explainer with questions. A new public page goes in `sitemap.xml.ts` and, if it answers a common question, `llms.txt`.
 - Redirects after sign-in go through `safeNext` (`src/lib/safe.ts`).
 - Astro trusts Host / X-Forwarded-* only for `allowedDomains` in `astro.config.mjs`; the build must
   have `PUBLIC_SITE_URL` set to the live address or form posts are refused.
