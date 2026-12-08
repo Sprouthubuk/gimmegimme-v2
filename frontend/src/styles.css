@@ -104,7 +104,6 @@ a{color:#FF5CC0}a:hover{color:#FF9AD8}
 .cc .ca b{font-family:'Lilita One',sans-serif;font-weight:400;font-size:22px;line-height:1;white-space:nowrap}
 .cc .ca span{font-size:11px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;line-height:1.15}
 .cash-alt{display:flex;align-items:center;gap:14px;border:2px solid #FFF23A;background:linear-gradient(135deg,rgba(255,242,58,.22),rgba(255,242,58,.06));border-radius:18px;padding:16px 18px;box-shadow:0 0 28px rgba(255,242,58,.25)}
-.h1-cash{font-family:'Lilita One',sans-serif;font-size:clamp(26px,6vw,36px);line-height:1.05;color:#FFF23A;margin-top:6px;text-shadow:0 0 18px rgba(255,242,58,.45)}
 .cash-alt .amt{font-family:'Lilita One',sans-serif;font-size:42px;line-height:1;color:#FFF23A;white-space:nowrap}
 .cash-alt .lbl{font-weight:900;font-size:15px;text-transform:uppercase;letter-spacing:.03em;color:#fff}
 .cash-alt .sub{font-size:13px;color:#CFC6DB;line-height:1.4}
@@ -281,6 +280,11 @@ label:has(> .sw){min-height:44px;align-items:center}
 /* Tablets: a big picture, but not the whole first screen. */
 @media (min-width:640px) and (max-width:1023px){.split .hero-img{width:100%;max-width:520px;justify-self:center;margin:0 auto}}
 
+.cd-sm{gap:4px;margin:2px 0}
+.cd-sm>div{border-radius:10px;padding:5px 0 4px}
+.cd-sm b{font-size:18px}
+.cd-sm span{font-size:8px;letter-spacing:.08em;margin-top:2px}
+@media (min-width:640px){.cd-sm b{font-size:20px}}
 .cd-xl{gap:8px}
 .cd-xl>div{padding:14px 0 12px;border-radius:18px;box-shadow:0 0 18px rgba(34,230,255,.12)}
 .cd-xl b{font-size:44px}
