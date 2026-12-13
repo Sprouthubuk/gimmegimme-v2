@@ -65,6 +65,35 @@ final class Reports
         ];
     }
 
+    /**
+     * Balances and paid-in totals for every player at once (the all-players export), with the same sums as
+     * playerMoney() and Wallet::balances(), in a handful of grouped queries rather than several per player.
+     *
+     * @return array<int, array{deposit:int, bonus:int, winnings:int, toppedUp:int, cardOnTickets:int, ticketOrders:int, lastOrderAt:?string}>
+     */
+    public static function allPlayersMoney(): array
+    {
+        $out = [];
+        $blank = ['deposit' => 0, 'bonus' => 0, 'winnings' => 0, 'toppedUp' => 0, 'cardOnTickets' => 0, 'ticketOrders' => 0, 'lastOrderAt' => null];
+        LedgerEntry::query()->selectRaw("user_id, bucket, SUM(CASE WHEN direction = 'credit' THEN amount_pence ELSE -amount_pence END) AS total")
+            ->groupBy('user_id', 'bucket')->get()
+            ->each(function ($r) use (&$out, $blank) {
+                $out[$r->user_id] ??= $blank;
+                if (in_array($r->bucket, ['deposit', 'bonus', 'winnings'], true)) {
+                    $out[$r->user_id][$r->bucket] = (int) $r->total;
+                }
+            });
+        Order::query()->where('status', 'paid')->whereNotNull('user_id')
+            ->selectRaw("user_id, SUM(CASE WHEN order_type = 'deposit' THEN card_pence ELSE 0 END) AS topped, SUM(CASE WHEN order_type = 'tickets' THEN card_pence ELSE 0 END) AS card, SUM(CASE WHEN order_type = 'tickets' THEN 1 ELSE 0 END) AS orders, MAX(paid_at) AS last")
+            ->groupBy('user_id')->get()
+            ->each(function ($r) use (&$out, $blank) {
+                $out[$r->user_id] ??= $blank;
+                $out[$r->user_id] = [...$out[$r->user_id], 'toppedUp' => (int) $r->topped, 'cardOnTickets' => (int) $r->card, 'ticketOrders' => (int) $r->orders, 'lastOrderAt' => $r->last];
+            });
+
+        return $out;
+    }
+
     /** Total value of everything this player has won (cash, credit and prizes), from Verity's winners. */
     public static function wonPence(int $userId): int
     {
