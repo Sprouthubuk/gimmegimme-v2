@@ -109,6 +109,10 @@ Read before every task. If a request conflicts with this, stop and ask.
   settings, dated). The only list is `App\Support\SmsAudience` (Admin → Players → Export SMS List): opted in, a UK
   mobile, 18+, not closed, on hold, self-excluded, on a break, admin or staff. Never pick players for marketing any
   other way. The export holds first name, mobile and consent date only, and logs counts only.
+- All-players export (owner, 13 Dec 2026): Admin → Players → Export All Players (`App\Support\PlayerExport`, sums from
+  `Reports::allPlayersMoney`) is the owner's own record of every account: details, status, marketing choices, balances. It needs a
+  reason, logs counts and the reason only, and never holds a password, card, bank or ID-document detail. It is not a marketing
+  list: never email or text from it (only `EmailAudience` / `SmsAudience`).
 - Email marketing lists (owner, 2 Dec 2026): the only list is `App\Support\EmailAudience` (Admin → Players → Export Email
   List): ticked email marketing, email confirmed, 18+, not closed, on hold, self-excluded, on a break, admin or staff. The export
   holds first name, email and consent date only, and logs counts only.

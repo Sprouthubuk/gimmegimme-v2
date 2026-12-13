@@ -6,6 +6,8 @@ use App\Filament\Resources\Users\UserResource;
 use App\Models\AdminAction;
 use App\Support\Csv;
 use App\Support\EmailAudience;
+use App\Support\PlayerExport;
+use Filament\Forms\Components\TextInput;
 use App\Support\SmsAudience;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -32,6 +34,14 @@ class ListUsers extends ListRecords
                     .'. Anyone self-excluded, on a break, on hold, closed, under 18, staff or admin is left out. The file holds first name, email and the date they agreed. Upload it straight to your email tool, and delete it when you are done.')
                 ->modalSubmitActionLabel('Download')
                 ->action(fn () => $this->emailCsv()),
+            Action::make('allExport')->label('Export All Players')->icon(Heroicon::OutlinedTableCells)->color('gray')
+                ->modalHeading('Export All Players')
+                ->modalDescription(fn () => 'Every account ('.\App\Models\User::query()->count().') with name, email, mobile, date of birth, address, status, '
+                    .'marketing choices and balances, for your own records. This is not a marketing list: only text or email the SMS and Email lists. '
+                    .'Keep the file somewhere safe and delete it when you no longer need it.')
+                ->schema([TextInput::make('reason')->label('Why you need it')->required()->minLength(5)->maxLength(200)])
+                ->modalSubmitActionLabel('Download')
+                ->action(fn (array $data) => $this->allCsv($data['reason'])),
             CreateAction::make(),
         ];
     }
@@ -43,6 +53,15 @@ class ListUsers extends ListRecords
         AdminAction::record(auth()->user(), 'players.email_exported', null, null, ['players' => count($rows)]);
 
         return Csv::download('email-list-'.now('Europe/London')->format('Y-m-d').'.csv', ['First Name', 'Email', 'Agreed On (UK time)'], $rows);
+    }
+
+    public function allCsv(string $reason): StreamedResponse
+    {
+        $rows = PlayerExport::rows();
+        // Counts and the reason only: never a player or their details.
+        AdminAction::record(auth()->user(), 'players.all_exported', null, $reason, ['players' => count($rows)]);
+
+        return Csv::download('all-players-'.now('Europe/London')->format('Y-m-d').'.csv', PlayerExport::HEADER, $rows, phoneColumns: [PlayerExport::MOBILE_COLUMN]);
     }
 
     public function smsCsv(): StreamedResponse
