@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Sprouthub\Verity\Facades\Verity;
+use Sprouthub\Verity\Models\Competition as VerityCompetition;
 use Sprouthub\Verity\Models\Winner;
 use Tests\TestCase;
 
@@ -87,6 +88,10 @@ class LiveDrawTest extends TestCase
         $this->assertSame(['waiting', [], false, null], [$public['phase'], $public['winners'], $public['published'], $public['drawnAt']]);
         $this->assertSame([], $this->getJson('/api/winners/draws')->json('data'));
         $this->assertSame('closed', $this->getJson('/api/competitions/cash-flash')->json('status'));
+        // Not even when it was drawn: the draw time stays the closing time until the result is out.
+        $drawnAt = VerityCompetition::query()->where('ref', $c->verity_ref)->value('drawn_at');
+        $this->assertNotEquals($c->closes_at->toIso8601ZuluString(), \Illuminate\Support\Carbon::parse($drawnAt)->toIso8601ZuluString(), 'the test needs a draw after the close');
+        $this->assertSame($c->closes_at->toIso8601ZuluString(), $this->getJson('/api/competitions/cash-flash')->json('drawAt'));
         $this->assertSame('closed', $this->actingAs($u)->getJson('/api/me/tickets?tab=past')->json('data.0.competition.status'));
         $this->assertSame(423, $this->record($c));
         // Nobody told, nothing paid.
@@ -136,6 +141,9 @@ class LiveDrawTest extends TestCase
         // Now everyone sees it, and publishing again does nothing more.
         $this->assertCount(2, $this->getJson('/api/competitions/cash-flash/live-draw')->json('winners'));
         $this->assertCount(2, $this->getJson('/api/winners/draws')->json('data'));
+        // Once published, the page shows when Verity actually drew it.
+        $drawnAt = VerityCompetition::query()->where('ref', $c->verity_ref)->value('drawn_at');
+        $this->assertSame(\Illuminate\Support\Carbon::parse($drawnAt)->toIso8601ZuluString(), $this->getJson('/api/competitions/cash-flash')->json('drawAt'));
         $this->assertSame('drawn', $this->actingAs($u)->getJson('/api/me/tickets?tab=past')->json('data.0.competition.status'));
         $this->assertSame(200, $this->record($c));
         $this->postJson('/api/competitions/cash-flash/live-draw/publish', ['key' => $key])->assertOk();
