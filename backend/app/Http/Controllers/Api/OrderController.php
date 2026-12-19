@@ -90,21 +90,27 @@ class OrderController extends Controller
      */
     public function webhook(Request $r, PaymentGateway $gateway): JsonResponse
     {
-        // Nothing here is trusted either way, but a signature that is sent must be right.
-        if ($r->hasHeader('Hash') && $gateway instanceof CashflowsGateway && ! $gateway->signatureValid($r->getContent(), (string) $r->header('Hash'))) {
-            Log::warning('Cashflows notification with a wrong signature');
-
-            return response()->json(['message' => 'Invalid signature'], 401);
-        }
         $ref = $r->input('paymentJobReference');
         if (! GatewayAnswer::isReference($ref)) {
             return response()->json(['message' => 'Invalid notification'], 400);
+        }
+        // Cashflows counts a notification as delivered only when we answer 200 echoing the references it sent
+        // (anything else is retried for a month, with a failed-notification email each time). Only well-formed
+        // references are echoed, and the reply says nothing about the order.
+        $pay = $r->input('paymentReference');
+        $ack = response()->json(['paymentJobReference' => $ref, 'paymentReference' => GatewayAnswer::isReference($pay) ? $pay : '']);
+        // Nothing in the message is trusted either way (the job asks Cashflows itself). A wrong signature is
+        // acknowledged so it isn't retried, but acts on nothing.
+        if ($r->hasHeader('Hash') && $gateway instanceof CashflowsGateway && ! $gateway->signatureValid($r->getContent(), (string) $r->header('Hash'))) {
+            Log::warning('Cashflows notification with a wrong signature');
+
+            return $ack;
         }
         $o = Order::query()->where('gateway_ref', $ref)->first();
         if (! $o) {
             Log::warning('Cashflows notification for an unknown payment job');
 
-            return response()->json(['ok' => true]);
+            return $ack;
         }
         // Answer Cashflows at once; asking it about the payment and issuing tickets happen in the background
         // (Cashflows gives up on a slow answer and emails a failed-notification warning).
@@ -112,7 +118,7 @@ class OrderController extends Controller
             ConfirmGatewayPayment::dispatch($o->id);
         }
 
-        return response()->json(['ok' => true]);
+        return $ack;
     }
 
     private function own(User $u, string $number): Order

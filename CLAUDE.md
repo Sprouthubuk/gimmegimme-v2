@@ -25,6 +25,8 @@ Read before every task. If a request conflicts with this, stop and ask.
 - Card payments are confirmed only by asking Cashflows about the job reference stored on the order,
   matching job, order number and amount. The webhook finds orders only by that stored reference,
   answers at once and confirms in the queued `ConfirmGatewayPayment` job (never slow work in the webhook itself).
+  Its reply is always 200 echoing `{"paymentJobReference","paymentReference"}` (well-formed ones only), for unknown jobs
+  and wrong signatures too, or Cashflows retries for a month (owner, 19 Dec 2026; `WebhookQueueTest`).
 - Tickets and instant-win results come only from Verity, inside the payment-confirm transaction.
   Winning ticket numbers and entry lists are public from publish (`/winning-numbers`, `/entry-lists`):
   safe only with random ticket numbers, so publishing always uses `ticket_allocation` `random`.

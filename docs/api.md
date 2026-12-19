@@ -158,10 +158,14 @@ order's tickets, and marks them watched. Calling again returns the same result a
 Each ticket carries `proofUrl`: the competition's public fairness record (`/verify/{ref}`). The premium
 games (`frontend/packages/games`) read this response through `fromRevealOutcome` and only present it.
 
-`POST /api/webhooks/cashflows` — `{ paymentJobReference }`. Nothing in the message is trusted: the
+`POST /api/webhooks/cashflows` — `{ paymentJobReference, paymentReference }`. Nothing in the message is trusted: the
 order is found **only** by the stored job reference, then confirmed through the same path as `/return`
-(which asks Cashflows itself). The webhook answers `{ ok: true }` at once and does that in a queued job
-(`App\Jobs\ConfirmGatewayPayment`): Cashflows gives up on a slow answer and emails a failed-notification warning.
+(which asks Cashflows itself) in a queued job (`App\Jobs\ConfirmGatewayPayment`): Cashflows gives up on a slow answer.
+The reply is always `200 { "paymentJobReference": "…", "paymentReference": "…" }` echoing the two references (only
+well-formed ones; a missing or malformed `paymentReference` is echoed as `""`), for a known job, an unknown job and a
+wrong `Hash` signature alike (a wrong signature is logged and acts on nothing). Cashflows counts anything else
+(`{ ok: true }`, 401, a redirect) as a failed notification, retries for a month and emails the owner each time.
+A missing or malformed `paymentJobReference` is `400`.
 
 Return addresses given to Cashflows: success `/order/{n}` (deposits: `/account/wallet?deposit={n}`,
 which calls `/return` server-side), failed `/payment/failed?order={n}`, cancelled

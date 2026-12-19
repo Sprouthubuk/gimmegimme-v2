@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Jobs\ConfirmGatewayPayment;
+use App\Payments\CashflowsGateway;
+use App\Payments\PaymentGateway;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\Orders;
@@ -53,6 +55,46 @@ class WebhookQueueTest extends TestCase
         // Running it again (a repeated notification) changes nothing and doesn't fail.
         (new ConfirmGatewayPayment($order->id))->handle(app(Orders::class));
         $this->assertSame('paid', $order->refresh()->status);
+    }
+
+    /**
+     * Cashflows counts a notification as delivered only when the reply is 200 with a JSON body echoing the two
+     * references it sent; anything else ({"ok":true}, a 401, a redirect) is retried for a month with a "Notifying
+     * 'payment status changed' failed" email each time. Unknown jobs and wrong signatures are acknowledged the same way
+     * (nothing in the message is trusted either way), but only well-formed references are ever echoed.
+     */
+    public function test_every_cashflows_notification_is_acknowledged_by_echoing_its_references(): void
+    {
+        $u = $this->player();
+        $number = $this->checkout($u, $this->competition('draw'), 4, ['payWith' => 'card'])->json('order.number');
+        $order = Order::query()->where('number', $number)->first();
+        auth()->forgetGuards();
+        Queue::fake();
+
+        $this->postJson('/api/webhooks/cashflows', ['paymentJobReference' => $order->gateway_ref, 'paymentReference' => 'PAY-123'])
+            ->assertOk()->assertExactJson(['paymentJobReference' => $order->gateway_ref, 'paymentReference' => 'PAY-123']);
+        $this->postJson('/api/webhooks/cashflows', ['paymentJobReference' => 'UNKNOWN-1', 'paymentReference' => 'PAY-9'])
+            ->assertOk()->assertExactJson(['paymentJobReference' => 'UNKNOWN-1', 'paymentReference' => 'PAY-9']);
+        // A missing or malformed payment reference is never echoed back.
+        $this->postJson('/api/webhooks/cashflows', ['paymentJobReference' => 'UNKNOWN-2'])
+            ->assertOk()->assertExactJson(['paymentJobReference' => 'UNKNOWN-2', 'paymentReference' => '']);
+        $this->postJson('/api/webhooks/cashflows', ['paymentJobReference' => 'UNKNOWN-3', 'paymentReference' => '<script>'])
+            ->assertOk()->assertExactJson(['paymentJobReference' => 'UNKNOWN-3', 'paymentReference' => '']);
+        // Junk that isn't a notification at all still gets 400.
+        $this->postJson('/api/webhooks/cashflows', ['paymentJobReference' => '../x'])->assertStatus(400);
+        $this->postJson('/api/webhooks/cashflows', [])->assertStatus(400);
+        Queue::assertPushed(ConfirmGatewayPayment::class, 1);
+    }
+
+    public function test_a_notification_with_a_wrong_signature_is_acknowledged_but_not_acted_on(): void
+    {
+        $this->app->instance(PaymentGateway::class, new CashflowsGateway('https://cashflows.invalid', 'config-id', 'test-key'));
+        Queue::fake();
+        $body = ['paymentJobReference' => 'JOB-1', 'paymentReference' => 'PAY-1'];
+
+        $this->postJson('/api/webhooks/cashflows', $body, ['Hash' => 'wrong'])
+            ->assertOk()->assertExactJson($body);
+        Queue::assertNothingPushed();
     }
 
     public function test_a_late_notification_is_not_swallowed_while_an_earlier_one_is_being_processed(): void

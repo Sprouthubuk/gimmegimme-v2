@@ -17,6 +17,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -481,13 +482,22 @@ class ApiTest extends TestCase
         $this->assertSame(0, ContactMessage::query()->count());
     }
 
-    public function test_a_webhook_with_a_wrong_signature_is_refused(): void
+    /** A wrong signature is acknowledged (so Cashflows doesn't retry for a month) but never acted on. */
+    public function test_a_webhook_with_a_wrong_signature_is_acknowledged_but_not_acted_on(): void
     {
         $this->app->instance(PaymentGateway::class, new CashflowsGateway('https://gateway-int.cashflows.com', 'C', 'secret'));
         $body = json_encode(['paymentJobReference' => 'JOB-1']);
-        $this->call('POST', '/api/webhooks/cashflows', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_HASH' => 'nope'], $body)->assertStatus(401);
+        $logged = false;
+        Log::listen(function ($e) use (&$logged) {
+            $logged = $logged || str_contains((string) $e->message, 'wrong signature');
+        });
         Http::fake();
-        $this->call('POST', '/api/webhooks/cashflows', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_HASH' => hash('sha512', 'secret'.$body)], $body)->assertOk();
+        $this->call('POST', '/api/webhooks/cashflows', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_HASH' => 'nope'], $body)
+            ->assertOk()->assertExactJson(['paymentJobReference' => 'JOB-1', 'paymentReference' => '']);
+        $this->assertTrue($logged, 'a wrong signature is logged');
+        $this->call('POST', '/api/webhooks/cashflows', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_HASH' => hash('sha512', 'secret'.$body)], $body)
+            ->assertOk()->assertExactJson(['paymentJobReference' => 'JOB-1', 'paymentReference' => '']);
+        Http::assertNothingSent();
     }
 
     public function test_draw_winners_are_emailed(): void
