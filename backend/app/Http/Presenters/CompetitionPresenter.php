@@ -86,7 +86,8 @@ final class CompetitionPresenter
             'endPrize' => $c->isInstant() && $c->end_prize_name ? ['name' => $c->end_prize_name, 'valuePence' => (int) $c->end_prize_value_pence, 'count' => $c->endPrizeCount()] : null,
             'opensAt' => $c->opens_at?->toIso8601ZuluString(),
             'closesAt' => $c->closes_at?->toIso8601ZuluString(),
-            'drawAt' => $c->hasDraw() ? ($v?->drawn_at ?? $c->closes_at)?->toIso8601ZuluString() : null,
+            // While a result is held for the live reveal, even when it was drawn stays hidden (DrawResults).
+            'drawAt' => $c->hasDraw() ? (($c->result_published_at !== null ? $v?->drawn_at : null) ?? $c->closes_at)?->toIso8601ZuluString() : null,
             'featured' => (bool) $c->featured,
             'tags' => array_values($c->tags ?? []),
             // The featured ("Our Pick") bundle on sale now, for cards and the basket's suggestions.
